@@ -1,0 +1,2863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Metadata & Responsive Viewport -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Q18 Interactive 3D Solution — Right Pyramid VABCD</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for crisp LaTeX mathematical expressions -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <!-- Three.js r128 for 3D interactive visualization -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    /* Global Typography & Smooth Surface Aesthetics */
+    :root {
+      --bg-page: #f4f6fb;
+      --surface: #ffffff;
+      --border-soft: #e2e8f0;
+      --ink-primary: #0f172a;
+      --ink-secondary: #475569;
+      --accent-blue: #2563eb;
+      --accent-amber: #d97706;
+      --accent-emerald: #059669;
+      --accent-rose: #e11d48;
+      --accent-violet: #7c3aed;
+    }
+
+    html, body {
+      font-family: "Inter", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 12% 10%, #eef2ff 0%, #f4f6fb 48%, #f8fafc 100%);
+      color: var(--ink-primary);
+      overflow-x: hidden;
+    }
+
+    /* Interactive 3D Viewport */
+    #viewport-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      min-height: 300px;
+      max-height: 540px;
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #eef2f8 68%, #e2e8f0 100%);
+      overflow: hidden;
+      border-radius: 1rem;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #three-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #three-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      outline: none;
+      transition: background 0.15s ease;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.42);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+    }
+
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.42);
+      cursor: pointer;
+    }
+
+    input[type="range"].amber-slider::-webkit-slider-thumb {
+      background: #d97706;
+      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.42);
+    }
+
+    input[type="range"].amber-slider::-moz-range-thumb {
+      background: #d97706;
+      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.42);
+    }
+
+    input[type="range"].violet-slider::-webkit-slider-thumb {
+      background: #7c3aed;
+      box-shadow: 0 2px 6px rgba(124, 58, 237, 0.42);
+    }
+
+    input[type="range"].violet-slider::-moz-range-thumb {
+      background: #7c3aed;
+      box-shadow: 0 2px 6px rgba(124, 58, 237, 0.42);
+    }
+
+    /* KaTeX Polish */
+    .katex-display {
+      margin: 0.65rem 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.18rem 0;
+    }
+
+    .step-card {
+      animation: fadeSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Subtle glass pills */
+    .hud-pill {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.32);
+    }
+
+    /* Responsive scrollbar for tabs */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-900 antialiased">
+
+  <!-- ===================================================================== -->
+  <!-- TOP NAVIGATION BAR WITH BILINGUAL SWITCH                              -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <!-- Inline SVG Pyramid Brand Icon -->
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-md shadow-blue-600/25">
+          <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.5L3 16.5l9 5 9-5L12 2.5z" />
+            <path d="M12 2.5v19" stroke-dasharray="2 2" opacity="0.7" />
+            <path d="M3 16.5l9-3 9 3" stroke-dasharray="2 2" opacity="0.65" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="rounded-md bg-blue-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-blue-700">Q18</span>
+            <h1 id="ui-title" class="text-base font-bold leading-tight text-slate-900 sm:text-lg">
+              Right Pyramid $VABCD$ — 3D Geometry Solution
+            </h1>
+          </div>
+          <p id="ui-subtitle" class="text-xs text-slate-500">
+            Interactive Trigonometry in 3D · Cut-off Section &amp; Dihedral Angles
+          </p>
+        </div>
+      </div>
+
+      <!-- Language Switch Toggle Button -->
+      <div class="flex items-center gap-2">
+        <button
+          id="lang-toggle-btn"
+          type="button"
+          class="group inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-100 p-1 text-xs font-semibold shadow-sm transition hover:border-blue-300"
+          aria-label="Switch language between English and Traditional Chinese"
+        >
+          <span id="lang-pill-en" class="rounded-full bg-blue-600 px-3 py-1.5 text-white shadow-sm transition-all">EN</span>
+          <span id="lang-pill-zh" class="rounded-full px-3 py-1.5 text-slate-600 transition-all">繁中</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTAINER                                                        -->
+  <!-- ===================================================================== -->
+  <main class="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-6">
+
+    <!-- Collapsible Problem Statement Banner -->
+    <section class="mb-5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">18</span>
+          <h2 id="ui-problem-heading" class="text-sm font-bold uppercase tracking-wide text-slate-600">Problem Statement</h2>
+        </div>
+        <button
+          id="toggle-problem-btn"
+          type="button"
+          class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+        >
+          Hide Details
+        </button>
+      </div>
+      <div id="problem-body" class="mt-3 space-y-2.5 text-sm leading-relaxed text-slate-700">
+        <p id="ui-problem-text"></p>
+        <div class="grid gap-2 pt-1 sm:grid-cols-2">
+          <div class="rounded-xl border border-blue-100 bg-blue-50/70 px-3.5 py-2.5">
+            <span class="mr-1.5 font-bold text-blue-700">(a)</span>
+            <span id="ui-part-a-prompt"></span>
+            <span id="ui-marks-a" class="ml-1.5 text-xs font-semibold text-blue-600/80"></span>
+          </div>
+          <div class="rounded-xl border border-amber-100 bg-amber-50/70 px-3.5 py-2.5">
+            <span class="mr-1.5 font-bold text-amber-800">(b)</span>
+            <span id="ui-part-b-prompt"></span>
+            <span id="ui-marks-b" class="ml-1.5 text-xs font-semibold text-amber-700/80"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary Responsive Split Workspace -->
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+
+      <!-- ================================================================= -->
+      <!-- LEFT COLUMN: STICKY INTERACTIVE 3D STAGE & CONTROLS               -->
+      <!-- ================================================================= -->
+      <div class="space-y-4 lg:sticky lg:top-20 lg:col-span-6">
+        <div class="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-sm sm:p-4">
+
+          <!-- 3D Viewport Container -->
+          <div id="viewport-wrapper">
+            <canvas id="three-canvas"></canvas>
+
+            <!-- Top-left Active Stage Badge -->
+            <div class="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+              <div id="hud-stage-badge" class="hud-pill rounded-full px-3 py-1 text-xs font-bold text-slate-800 shadow-sm">
+                Figure 5(b)
+              </div>
+              <div id="hud-sandbox-badge" class="hidden hud-pill rounded-full border-violet-300 bg-violet-50/90 px-2.5 py-1 text-[11px] font-bold text-violet-700 shadow-sm">
+                Sandbox
+              </div>
+            </div>
+
+            <!-- Top-right Live Readout Pill -->
+            <div id="hud-live-readout" class="hud-pill pointer-events-none absolute right-3 top-3 rounded-xl px-2.5 py-1.5 text-right text-[11px] leading-snug text-slate-700 shadow-sm">
+              <div>$AP \approx \mathbf{23.3}\text{ cm}$</div>
+              <div>$\alpha \approx \mathbf{58.6^\circ},\;\beta \approx \mathbf{55.0^\circ}$</div>
+            </div>
+
+            <!-- Bottom-left Orbit Hint -->
+            <div id="orbit-hint" class="hud-pill pointer-events-none absolute bottom-2.5 left-3 rounded-full px-2.5 py-1 text-[11px] font-medium text-slate-500">
+              Drag to orbit · Scroll / pinch to zoom
+            </div>
+
+            <!-- Bottom-right Reset Camera Button -->
+            <button
+              id="btn-reset-cam"
+              type="button"
+              class="hud-pill absolute bottom-2.5 right-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-white hover:text-blue-600"
+              title="Reset Camera"
+            >
+              <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <span id="lbl-reset-cam">Reset View</span>
+            </button>
+          </div>
+
+          <!-- Camera Preset Quick-Switch Chips -->
+          <div class="mt-3 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <button type="button" data-preset="fig5a" class="preset-btn shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">Fig 5(a)</button>
+            <button type="button" data-preset="fig5b" class="preset-btn shrink-0 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100">Fig 5(b)</button>
+            <button type="button" data-preset="parta" class="preset-btn shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">Part (a)</button>
+            <button type="button" data-preset="partbi" class="preset-btn shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">Part (b)(i)</button>
+            <button type="button" data-preset="partbii" class="preset-btn shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">Part (b)(ii)</button>
+            <button type="button" data-preset="top" class="preset-btn shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">Top View</button>
+          </div>
+
+          <!-- Cut-off VPBCQ Pyramid Animation Bar -->
+          <div class="mt-3 rounded-xl border border-slate-200 bg-slate-50/90 p-3">
+            <div class="flex items-center gap-3">
+              <button
+                id="btn-play-cut"
+                type="button"
+                class="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 py-2 text-xs font-bold text-white shadow-sm shadow-amber-500/30 transition hover:from-amber-600 hover:to-orange-600 active:scale-95"
+              >
+                <svg id="cut-icon-play" viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-current"><path d="M8 5v14l11-7z"/></svg>
+                <svg id="cut-icon-reset" viewBox="0 0 24 24" class="hidden h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19h12M12 5v10m-4-4 4 4 4-4"/></svg>
+                <span id="lbl-cut-btn">Cut VPBCQ</span>
+              </button>
+              <div class="flex-1">
+                <div class="mb-1 flex items-center justify-between text-[11px] font-semibold text-slate-600">
+                  <span id="lbl-cut-slider">Lift off pyramid $VPBCQ$</span>
+                  <span id="val-cut-pct" class="tabular-nums text-amber-700">0%</span>
+                </div>
+                <input id="slider-cut" type="range" min="0" max="100" value="0" class="studio-slider amber-slider" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Angle PBA Sandbox Slider -->
+          <div class="mt-2.5 rounded-xl border border-violet-100 bg-violet-50/50 p-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="inline-block h-2 w-2 rounded-full bg-violet-500"></span>
+                <span id="lbl-explore" class="text-xs font-bold text-violet-900">Explore Sandbox</span>
+                <span id="lbl-explore-sub" class="text-[11px] text-violet-700/80">Vary $\angle PBA$ live</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="val-pba-deg" class="rounded-md bg-white px-2 py-0.5 text-xs font-bold tabular-nums text-violet-700 shadow-sm ring-1 ring-violet-200">60.0°</span>
+                <button
+                  id="btn-reset-pba"
+                  type="button"
+                  class="rounded-md bg-violet-600/10 px-2 py-0.5 text-[11px] font-semibold text-violet-700 transition hover:bg-violet-600/20"
+                >
+                  60°
+                </button>
+              </div>
+            </div>
+            <div class="mt-2">
+              <input id="slider-pba" type="range" min="18" max="68" step="0.5" value="60" class="studio-slider violet-slider" />
+            </div>
+            <div id="sandbox-metrics" class="mt-2 grid grid-cols-4 gap-1.5 text-center text-[11px]">
+              <div class="rounded-lg bg-white/85 px-1.5 py-1 ring-1 ring-violet-100">
+                <div class="text-slate-500">$AP$</div>
+                <div id="m-ap" class="font-bold tabular-nums text-slate-800">23.3 cm</div>
+              </div>
+              <div class="rounded-lg bg-white/85 px-1.5 py-1 ring-1 ring-violet-100">
+                <div class="text-slate-500">$PN$</div>
+                <div id="m-pn" class="font-bold tabular-nums text-slate-800">21.0 cm</div>
+              </div>
+              <div class="rounded-lg bg-white/85 px-1.5 py-1 ring-1 ring-violet-100">
+                <div class="text-slate-500">$\alpha$</div>
+                <div id="m-alpha" class="font-bold tabular-nums text-amber-700">58.6°</div>
+              </div>
+              <div class="rounded-lg bg-white/85 px-1.5 py-1 ring-1 ring-violet-100">
+                <div class="text-slate-500">$\beta$</div>
+                <div id="m-beta" class="font-bold tabular-nums text-rose-600">55.0°</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Color Key Legend -->
+          <div id="legend-bar" class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1 text-[11px] font-medium text-slate-600">
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-blue-500"></span><span id="leg-pab">$\triangle PAB$</span></span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-amber-500"></span><span id="leg-plane">Plane $PBCQ$</span></span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-emerald-600"></span><span id="leg-alpha">$\alpha$ (plane angle)</span></span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-rose-500"></span><span id="leg-beta">$\beta$ (edge $PB$ angle)</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- RIGHT COLUMN: STEP-BY-STEP LATEX SOLUTIONS & 2D SVG DIAGRAMS      -->
+      <!-- ================================================================= -->
+      <div class="space-y-4 lg:col-span-6">
+
+        <!-- Step Selector Tabs -->
+        <div class="rounded-2xl border border-slate-200/90 bg-white p-2 shadow-sm">
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" data-step="overview" class="step-tab rounded-xl px-2 py-2.5 text-xs font-bold transition sm:text-sm">Overview</button>
+            <button type="button" data-step="a" class="step-tab rounded-xl px-2 py-2.5 text-xs font-bold transition sm:text-sm">Part (a)</button>
+            <button type="button" data-step="bi" class="step-tab rounded-xl px-2 py-2.5 text-xs font-bold transition sm:text-sm">(b)(i)</button>
+            <button type="button" data-step="bii" class="step-tab rounded-xl px-2 py-2.5 text-xs font-bold transition sm:text-sm">(b)(ii)</button>
+          </div>
+        </div>
+
+        <!-- Active Step Card Content -->
+        <div id="step-content-container" class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-6">
+
+          <!-- Dynamic step body populated by JS -->
+          <div id="step-dynamic-area" class="step-card"></div>
+
+          <!-- Synchronized 2D Diagram Widget Container -->
+          <div id="diagram-widget-box" class="mt-5 rounded-xl border border-slate-200 bg-slate-50/75 p-3 sm:p-4">
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <h4 id="diagram-title" class="text-xs font-bold uppercase tracking-wide text-slate-600">2D Geometric View</h4>
+              <span id="diagram-badge" class="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">To Scale</span>
+            </div>
+            <div id="svg-stage" class="flex justify-center overflow-hidden rounded-lg bg-white p-2 ring-1 ring-slate-200/80"></div>
+
+            <!-- Interactive Overlay Controls strictly for Part (b)(ii) comparison -->
+            <div id="compare-controls" class="mt-3 hidden rounded-lg border border-rose-100 bg-white p-2.5">
+              <div class="flex items-center gap-3">
+                <button
+                  id="btn-play-compare"
+                  type="button"
+                  class="shrink-0 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700 active:scale-95"
+                >
+                  Animate Overlay
+                </button>
+                <div class="flex-1">
+                  <div class="mb-1 flex justify-between text-[11px] font-semibold text-slate-600">
+                    <span id="lbl-compare-slider">Swing $\triangle PNB$ onto $\triangle PNF$</span>
+                    <span id="val-compare-pct" class="tabular-nums text-rose-600">0%</span>
+                  </div>
+                  <input id="slider-compare" type="range" min="0" max="100" value="0" class="studio-slider" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Previous / Next Step Navigation Footer -->
+          <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+            <button
+              id="btn-prev-step"
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+              <span id="lbl-prev">Previous</span>
+            </button>
+            <span id="step-indicator" class="text-xs font-semibold text-slate-400">1 / 4</span>
+            <button
+              id="btn-next-step"
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-blue-600/25 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <span id="lbl-next">Next Step</span>
+              <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Compact Final Answer Summary Card -->
+        <section class="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50/70 p-4 shadow-sm sm:p-5">
+          <div class="flex items-center gap-2">
+            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">✓</span>
+            <h3 id="ui-summary-heading" class="text-sm font-bold text-emerald-900">Summary of Final Answers</h3>
+          </div>
+          <div class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div class="rounded-xl bg-white/90 px-3.5 py-2.5 ring-1 ring-emerald-200/80">
+              <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500">(a) $AP$</div>
+              <div id="sum-a" class="mt-0.5 text-base font-extrabold text-blue-700">$23.3\text{ cm}$</div>
+              <div id="sum-a-note" class="text-[11px] text-slate-500">3 sig. fig.</div>
+            </div>
+            <div class="rounded-xl bg-white/90 px-3.5 py-2.5 ring-1 ring-emerald-200/80">
+              <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500">(b)(i) $\alpha$</div>
+              <div id="sum-bi" class="mt-0.5 text-base font-extrabold text-emerald-700">$58.6^\circ$</div>
+              <div id="sum-bi-note" class="text-[11px] text-slate-500">3 sig. fig.</div>
+            </div>
+            <div class="rounded-xl bg-white/90 px-3.5 py-2.5 ring-1 ring-emerald-200/80">
+              <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500">(b)(ii)</div>
+              <div id="sum-bii" class="mt-0.5 text-base font-extrabold text-rose-600">$\alpha > \beta$</div>
+              <div id="sum-bii-note" class="text-[11px] text-slate-500">$58.6^\circ > 55.0^\circ$</div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- Footer Disclaimer -->
+    <footer class="mt-6 pb-4 text-center text-xs text-slate-400">
+      <span id="ui-footer">All 3D coordinates are computed analytically from $AB = 20\text{ cm}$ and $\angle VAB = 72^\circ$. Exact unrounded intermediate values are carried through every calculation.</span>
+    </footer>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC (THREE.JS + FALLBACK 2D + MATH + BILINGUAL UI)      -->
+  <!-- ===================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. EXACT GEOMETRY CONSTANTS & ANALYTICAL SOLVER
+      // =========================================================================
+      const SIDE = 20;                    // AB = BC = CD = DA = 20 cm
+      const HALF = SIDE / 2;              // 10 cm
+      const DEG = Math.PI / 180;
+      const RAD = 180 / Math.PI;
+      const ANGLE_VAB_DEG = 72;           // ∠VAB = ∠VBA = 72°
+      const ANGLE_VAB = ANGLE_VAB_DEG * DEG;
+      const SLANT_VM = HALF * Math.tan(ANGLE_VAB);                  // ≈ 30.776835 cm
+      const EDGE_VA = HALF / Math.cos(ANGLE_VAB);                   // ≈ 32.360680 cm
+      const HEIGHT_V = Math.sqrt(SLANT_VM * SLANT_VM - HALF * HALF); // ≈ 29.106934 cm
+
+      // Square base coordinates in Right-Handed Y-Up system (matches Fig 5(a) & 5(b))
+      const PTS_BASE = {
+        A: { x: -HALF, y: 0, z: HALF },
+        B: { x: HALF, y: 0, z: HALF },
+        C: { x: HALF, y: 0, z: -HALF },
+        D: { x: -HALF, y: 0, z: -HALF },
+        O: { x: 0, y: 0, z: 0 },
+        V: { x: 0, y: HEIGHT_V, z: 0 },
+        E: { x: -HALF, y: 0, z: 0 }, // midpoint of AD
+        S: { x: HALF, y: 0, z: 0 },  // midpoint of BC
+        M: { x: 0, y: 0, z: HALF }   // midpoint of AB
+      };
+
+      /**
+       * Computes every geometric point, length, and angle analytically for a given ∠PBA.
+       * Default question parameter: pbaDeg = 60.
+       */
+      function computeGeometry(pbaDeg) {
+        const pba = pbaDeg * DEG;
+        const apbDeg = 180 - ANGLE_VAB_DEG - pbaDeg;
+        const apb = apbDeg * DEG;
+
+        // Sine Rule in △PAB
+        const AP = (SIDE * Math.sin(pba)) / Math.sin(apb);
+        const PB = (SIDE * Math.sin(ANGLE_VAB)) / Math.sin(apb);
+
+        // Ratio t = AP / VA along slant edge AV
+        const t = AP / EDGE_VA;
+        const PQ = SIDE * (1 - t);
+
+        const lerpPt = (u, v, s) => ({
+          x: u.x + (v.x - u.x) * s,
+          y: u.y + (v.y - u.y) * s,
+          z: u.z + (v.z - u.z) * s
+        });
+
+        // P lies on VA; Q lies on VD (PQ // BC // AD)
+        const P = lerpPt(PTS_BASE.A, PTS_BASE.V, t);
+        const Q = lerpPt(PTS_BASE.D, PTS_BASE.V, t);
+
+        // Projections on base plane ABCD (y = 0)
+        const N = { x: P.x, y: 0, z: P.z };          // Foot of perpendicular from P to ABCD
+        const Np = { x: Q.x, y: 0, z: Q.z };         // Foot of perpendicular from Q to ABCD
+        const F = { x: HALF, y: 0, z: P.z };         // Foot of perpendicular from N to BC
+        const G = { x: P.x, y: 0, z: HALF };         // Foot of perpendicular from N to AB
+
+        // Midpoint cross-section points (Method 2)
+        const R = { x: (P.x + Q.x) / 2, y: P.y, z: 0 }; // Midpoint of PQ
+        const N0 = { x: R.x, y: 0, z: 0 };              // Foot of R on ES
+
+        // Lengths
+        const PN = P.y;
+        const NF = HALF - P.x;                       // = 20 - 10t
+        const BF = HALF - P.z;                       // = 10t
+        const NB = Math.hypot(NF, BF);               // Hypotenuse of right △NFB
+        const PF = Math.hypot(PN, NF);               // Also equal to RS
+        const ER = t * SLANT_VM;                     // Height of trapezium ADQP along slant
+        const RS = PF;                               // Height of trapezium PBCQ
+        const ES = SIDE;                             // 20 cm
+        const angleRES = Math.atan2(HEIGHT_V, HALF) * RAD; // ≈ 71.0369°
+
+        // Dihedral angle α and edge-plane angle β
+        const alphaRad = Math.atan2(PN, NF);
+        const betaRad = Math.atan2(PN, NB);
+        const alphaDeg = alphaRad * RAD;
+        const betaDeg = betaRad * RAD;
+
+        return {
+          pbaDeg, apbDeg, t,
+          AP, PB, PQ, PN, NF, BF, NB, PF, ER, RS, ES,
+          angleRES, alphaRad, betaRad, alphaDeg, betaDeg,
+          ...PTS_BASE, P, Q, N, Np, F, G, R, N0
+        };
+      }
+
+      const EXACT_GEOM = computeGeometry(60);
+
+      // =========================================================================
+      // 2. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        lang: 'en',            // 'en' | 'zh'
+        step: 'overview',      // 'overview' | 'a' | 'bi' | 'bii'
+        preset: 'fig5b',       // 'fig5a' | 'fig5b' | 'parta' | 'partbi' | 'partbii' | 'top'
+        methodBi: 1,           // 1 = Projection/△PNF, 2 = Midpoint/△RES
+        pbaDeg: 60,
+        cutProgress: 0,        // 0..1 visual lift-off of pyramid VPBCQ
+        cutTarget: 0,
+        cutAnimating: false,
+        compareProgress: 0,    // 0..1 swing overlay in Part (b)(ii) SVG
+        compareAnimating: false,
+        problemOpen: true,
+        geom: computeGeometry(60)
+      };
+
+      const STEP_ORDER = ['overview', 'a', 'bi', 'bii'];
+
+      // =========================================================================
+      // 3. BILINGUAL CONTENT DICTIONARY (EN / TRADITIONAL CHINESE - HKDSE)
+      // =========================================================================
+      const I18N = {
+        en: {
+          title: 'Right Pyramid $VABCD$ — 3D Geometry Solution',
+          subtitle: 'Interactive Trigonometry in 3D · Cut-off Section & Dihedral Angles',
+          problemHeading: 'Problem Statement',
+          hideDetails: 'Hide Details',
+          showDetails: 'Show Details',
+          problemText: 'Figure 5(a) shows a right pyramid $VABCD$ with a square base, where $\\angle VAB = 72^\\circ$. The length of a side of the base is $20\\text{ cm}$. Let $P$ and $Q$ be the points lying on $VA$ and $VD$ respectively such that $PQ$ is parallel to $BC$ and $\\angle PBA = 60^\\circ$. A geometric model is made by cutting off the pyramid $VPBCQ$ from $VABCD$ as shown in Figure 5(b).',
+          partAPrompt: 'Find the length of $AP$.',
+          marksA: '(2 marks)',
+          partBPrompt: 'Let $\\alpha$ be the angle between the plane $PBCQ$ and the base $ABCD$. (i) Find $\\alpha$. (ii) Let $\\beta$ be the angle between $PB$ and the base $ABCD$. Which one of $\\alpha$ and $\\beta$ is greater? Explain your answer.',
+          marksB: '(6 marks)',
+          resetView: 'Reset View',
+          orbitHint: 'Drag to orbit · Scroll / pinch to zoom',
+          cutBtnPlay: 'Cut VPBCQ',
+          cutBtnRestore: 'Reattach',
+          cutSliderLabel: 'Lift off pyramid $VPBCQ$',
+          exploreTag: 'Explore Sandbox',
+          exploreSub: 'Vary $\\angle PBA$ live',
+          legPAB: '$\\triangle PAB$',
+          legPlane: 'Plane $PBCQ$',
+          legAlpha: '$\\alpha$ (plane angle)',
+          legBeta: '$\\beta$ (edge $PB$ angle)',
+          tabs: { overview: 'Overview', a: 'Part (a)', bi: '(b)(i)', bii: '(b)(ii)' },
+          presets: { fig5a: 'Fig 5(a)', fig5b: 'Fig 5(b)', parta: 'Part (a)', partbi: 'Part (b)(i)', partbii: 'Part (b)(ii)', top: 'Top View' },
+          prev: 'Previous',
+          next: 'Next Step',
+          summaryHeading: 'Summary of Final Answers',
+          sigFig: '3 sig. fig.',
+          footer: 'All 3D coordinates are computed analytically from $AB = 20\\text{ cm}$ and $\\angle VAB = 72^\\circ$. Exact unrounded intermediate values are carried through every calculation.',
+          compareBtnPlay: 'Animate Overlay',
+          compareBtnReset: 'Separate Triangles',
+          compareSlider: 'Swing $\\triangle PNB$ onto $\\triangle PNF$',
+          toScale: 'To Scale',
+          interactiveOverlay: 'Interactive Overlay',
+          method1Btn: 'Method 1: Projection ($\\triangle PNF$)',
+          method2Btn: 'Method 2: Midpoints ($\\triangle RES$)',
+          diagramTitles: {
+            overview: 'Cross-Section & Key Geometric Quantities',
+            a: 'Front Face $\\triangle VAB$ (Contains $\\triangle PAB$)',
+            bi_1: 'Right Triangles $\\triangle VOM$, $\\triangle PNF$ & Base Plan',
+            bi_2: 'Symmetry Cross-Section $\\triangle RES$',
+            bii: 'Superimposed Comparison: $\\triangle PNF$ vs $\\triangle PNB$'
+          },
+          hudLabels: {
+            fig5a: 'Figure 5(a) — Original Pyramid',
+            fig5b: 'Figure 5(b) — Cut-off Model',
+            parta: 'Part (a) — Triangle PAB',
+            partbi: 'Part (b)(i) — Angle α',
+            partbii: 'Part (b)(ii) — Compare α & β',
+            top: 'Top View — Base ABCD'
+          },
+          sandboxNotice: 'Showing sandbox angle $\\angle PBA = {pba}^\\circ$. Solution steps below show the official exam value $\\angle PBA = 60^\\circ$ (reset to $60^\\circ$ to align).',
+          steps: {
+            overview: `
+              <div class="space-y-4 text-sm leading-relaxed text-slate-700">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-lg font-bold text-slate-900">Understanding the 3D Geometry</h3>
+                  <span class="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-bold text-blue-700">8 Marks Total</span>
+                </div>
+                <p>The solid $VABCD$ is a <strong>right square pyramid</strong> whose apex $V$ sits directly above the centre $O$ of the square base $ABCD$ ($20\\text{ cm} \\times 20\\text{ cm}$).</p>
+                <div class="grid gap-2.5 sm:grid-cols-2">
+                  <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div class="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">Key Derived Dimensions</div>
+                    <ul class="space-y-1 text-xs sm:text-sm">
+                      <li>• Side of base: $AB = BC = 20\\text{ cm}$</li>
+                      <li>• Slant edge: $VA = \\dfrac{10}{\\cos 72^\\circ} \\approx 32.36\\text{ cm}$</li>
+                      <li>• Slant height: $VM = 10\\tan 72^\\circ \\approx 30.78\\text{ cm}$</li>
+                      <li>• Vertical height: $VO = \\sqrt{VM^2 - 10^2} \\approx 29.11\\text{ cm}$</li>
+                    </ul>
+                  </div>
+                  <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+                    <div class="mb-1 text-xs font-bold uppercase tracking-wide text-amber-800">Symmetry of the Cut Section</div>
+                    <ul class="space-y-1 text-xs sm:text-sm">
+                      <li>• $PQ \\parallel BC \\parallel AD$ inside face $VAD$</li>
+                      <li>• $\\triangle VPQ \\sim \\triangle VAD$ so $\\dfrac{AP}{AV} = \\dfrac{DQ}{DV}$</li>
+                      <li>• $PBCQ$ is an <strong>isosceles trapezium</strong> ($PB = QC$)</li>
+                      <li>• Try pressing <strong>Cut VPBCQ</strong> on the left!</li>
+                    </ul>
+                  </div>
+                </div>
+                <div class="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3.5 text-xs sm:text-sm text-indigo-950">
+                  <strong>Study Tip:</strong> Click through <strong>Part (a)</strong>, <strong>(b)(i)</strong>, and <strong>(b)(ii)</strong> above — each step automatically rotates the 3D pyramid and highlights the exact triangle needed to solve that part.
+                </div>
+              </div>
+            `,
+            a: `
+              <div class="space-y-3.5 text-sm leading-relaxed text-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-lg font-bold text-slate-900">Part (a): Find the length of $AP$</h3>
+                  <span class="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-bold text-blue-700">2 marks</span>
+                </div>
+                <p>Focus on the slanted triangular face $\\triangle VAB$, highlighted in blue on the 3D model. Point $P$ lies on edge $VA$, forming $\\triangle PAB$.</p>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Step 1 · Find $\\angle APB$</div>
+                  <p class="mt-1">In $\\triangle PAB$, the angle sum of a triangle is $180^\\circ$:</p>
+                  $$\\angle APB = 180^\\circ - \\angle PAB - \\angle PBA = 180^\\circ - 72^\\circ - 60^\\circ = 48^\\circ$$
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Step 2 · Apply the Sine Rule in $\\triangle PAB$</div>
+                  <p class="mt-1">We know side $AB = 20\\text{ cm}$ and all three angles:</p>
+                  $$\\frac{AP}{\\sin \\angle PBA} = \\frac{AB}{\\sin \\angle APB}$$
+                  $$\\frac{AP}{\\sin 60^\\circ} = \\frac{20}{\\sin 48^\\circ}$$
+                  $$AP = \\frac{20 \\sin 60^\\circ}{\\sin 48^\\circ} \\approx \\frac{17.3205}{0.74314} \\approx 23.3070\\text{ cm}$$
+                </div>
+                <div class="flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-blue-950">
+                  <span class="font-semibold">Answer (correct to 3 sig. fig.):</span>
+                  <span class="text-base font-extrabold text-blue-700">$AP = 23.3\\text{ cm}$</span>
+                </div>
+              </div>
+            `,
+            bi_1: `
+              <div class="space-y-3.5 text-sm leading-relaxed text-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-lg font-bold text-slate-900">Part (b)(i): Find the angle $\\alpha$</h3>
+                  <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">Method 1 · Projection</span>
+                </div>
+                <p>The line of intersection of planes $PBCQ$ and $ABCD$ is <strong>$BC$</strong>. Let $N$ be the foot of the perpendicular from $P$ to base $ABCD$ (so $N$ lies on diagonal $AC$ and $PN \\perp ABCD$). Let $F$ be the foot of the perpendicular from $N$ to $BC$.</p>
+                <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-xs sm:text-sm text-emerald-950">
+                  <strong>Why is $\\alpha = \\angle PFN$?</strong> Because $PN \\perp BC$ and $NF \\perp BC$, the line $BC$ is perpendicular to the plane $PNF$. Hence $PF \\perp BC$, so the angle between plane $PBCQ$ and base $ABCD$ is $\\angle PFN$.
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Step 1 · Slant edge $VA$ and vertical height $VO$</div>
+                  <p class="mt-1">Let $M$ be the midpoint of $AB$ ($AM = 10\\text{ cm}$). In right $\\triangle VAM$ and $\\triangle VOM$:</p>
+                  $$VA = \\frac{10}{\\cos 72^\\circ} \\approx 32.3607\\text{ cm}, \\qquad VM = 10\\tan 72^\\circ \\approx 30.7768\\text{ cm}$$
+                  $$VO = \\sqrt{VM^2 - OM^2} = \\sqrt{(10\\tan 72^\\circ)^2 - 10^2} \\approx 29.1069\\text{ cm}$$
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Step 2 · Projection ratio along $VA$ and $AC$</div>
+                  <p class="mt-1">Since $\\triangle PAN \\sim \\triangle VAO$ (both right-angled with shared $\\angle VAO$):</p>
+                  $$\\frac{PN}{VO} = \\frac{AN}{AO} = \\frac{AP}{VA} = t \\approx \\frac{23.3070}{32.3607} \\approx 0.72023$$
+                  $$PN = t \\cdot VO \\approx 0.72023 \\times 29.1069 \\approx 20.9636\\text{ cm}$$
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Step 3 · Find $NF$ on the square base $ABCD$</div>
+                  <p class="mt-1">Let $G$ be the foot of the perpendicular from $N$ to $AB$. Since $N$ lies on the diagonal $AC$, $AG = NG = t \\cdot 10 \\approx 7.2023\\text{ cm}$. Notice $NGBF$ is a rectangle, so:</p>
+                  $$NF = GB = AB - AG = 20 - 10t \\approx 20 - 7.2023 = 12.7977\\text{ cm}$$
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Step 4 · Solve right $\\triangle PNF$</div>
+                  $$\\tan \\alpha = \\frac{PN}{NF} \\approx \\frac{20.9636}{12.7977} \\approx 1.63807$$
+                  $$\\alpha \\approx 58.597^\\circ \\approx 58.6^\\circ$$
+                </div>
+                <div class="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-950">
+                  <span class="font-semibold">Answer (correct to 3 sig. fig.):</span>
+                  <span class="text-base font-extrabold text-emerald-700">$\\alpha = 58.6^\\circ$</span>
+                </div>
+              </div>
+            `,
+            bi_2: `
+              <div class="space-y-3.5 text-sm leading-relaxed text-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-lg font-bold text-slate-900">Part (b)(i): Find the angle $\\alpha$</h3>
+                  <span class="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-bold text-indigo-700">Method 2 · Midpoints</span>
+                </div>
+                <p>Let $R$, $S$, and $E$ be the midpoints of $PQ$, $BC$, and $AD$ respectively. Look at the central symmetry plane $\\triangle RES$ highlighted in 3D.</p>
+                <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 text-xs sm:text-sm text-indigo-950">
+                  <strong>Why is $\\alpha = \\angle RSE$?</strong> Because $PBCQ$ is an isosceles trapezium ($PB = QC$, $PQ \\parallel BC$), the midline $RS$ is perpendicular to $BC$. On the square base, $ES \\perp BC$ too. Therefore, the angle between planes $PBCQ$ and $ABCD$ is $\\angle RSE$.
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Step 1 · Compute $ER$ and $\\angle RES$</div>
+                  <p class="mt-1">In isosceles $\\triangle VAD$, slant height $VE = VM = 10\\tan 72^\\circ \\approx 30.7768\\text{ cm}$. Since $PQ \\parallel AD$ and $AP/AV = t \\approx 0.72023$:</p>
+                  $$ER = t \\cdot VE \\approx 22.1663\\text{ cm}$$
+                  $$\\cos \\angle RES = \\frac{OE}{VE} = \\frac{10}{10\\tan 72^\\circ} = \\frac{1}{\\tan 72^\\circ} \\implies \\angle RES \\approx 71.0369^\\circ$$
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Step 2 · Cosine Rule in $\\triangle RES$ for $RS$</div>
+                  <p class="mt-1">With $ES = 20\\text{ cm}$:</p>
+                  $$RS^2 = ER^2 + ES^2 - 2(ER)(ES)\\cos \\angle RES$$
+                  $$RS^2 \\approx 22.1663^2 + 20^2 - 2(22.1663)(20)\\cos 71.0369^\\circ \\approx 603.2546$$
+                  $$RS \\approx 24.5612\\text{ cm}$$
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Step 3 · Sine Rule for $\\alpha = \\angle RSE$</div>
+                  $$\\frac{\\sin \\alpha}{ER} = \\frac{\\sin \\angle RES}{RS} \\implies \\sin \\alpha \\approx \\frac{22.1663 \\sin 71.0369^\\circ}{24.5612} \\approx 0.85352$$
+                  <p class="mt-1 text-xs text-slate-500">Since $R$ lies vertically above the interior of square $ABCD$, $\\angle RSE$ is acute ($< 90^\\circ$).</p>
+                  $$\\alpha \\approx 58.597^\\circ \\approx 58.6^\\circ$$
+                </div>
+                <div class="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-950">
+                  <span class="font-semibold">Answer (correct to 3 sig. fig.):</span>
+                  <span class="text-base font-extrabold text-emerald-700">$\\alpha = 58.6^\\circ$</span>
+                </div>
+              </div>
+            `,
+            bii: `
+              <div class="space-y-3.5 text-sm leading-relaxed text-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-lg font-bold text-slate-900">Part (b)(ii): Compare $\\alpha$ and $\\beta$</h3>
+                  <span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700">Geometric Proof</span>
+                </div>
+                <p>Recall $N$ is the projection of $P$ onto base $ABCD$ ($PN \\perp ABCD$). Therefore, the projection of edge $PB$ onto $ABCD$ is $NB$, so the angle between $PB$ and the base is <strong>$\\beta = \\angle PBN$</strong>.</p>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Step 1 · Compare the horizontal bases $NF$ and $NB$</div>
+                  <p class="mt-1">In the base $ABCD$, $NF \\perp BC$, so $\\triangle NFB$ is a right-angled triangle with hypotenuse $NB$ (and $BF \\approx 7.20\\text{ cm} > 0$). Therefore:</p>
+                  $$NB = \\sqrt{NF^2 + BF^2} > NF$$
+                  <p class="mt-1 text-xs text-slate-500">Numerically: $NB \\approx 14.69\\text{ cm} > 12.80\\text{ cm} \\approx NF$.</p>
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Step 2 · Compare $\\tan \\alpha$ and $\\tan \\beta$</div>
+                  <p class="mt-1">Both right-angled triangles $\\triangle PNF$ and $\\triangle PNB$ share the exact same vertical height $PN > 0$:</p>
+                  $$\\tan \\alpha = \\frac{PN}{NF} \\quad\\text{and}\\quad \\tan \\beta = \\frac{PN}{NB}$$
+                  <p class="mt-1">Since $PN > 0$ and $NF < NB$, we obtain:</p>
+                  $$\\tan \\alpha > \\tan \\beta$$
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Step 3 · Conclusion (Monotonicity of $\\tan$)</div>
+                  <p class="mt-1">Since both $\\alpha$ and $\\beta$ are acute angles ($0^\\circ < \\alpha, \\beta < 90^\\circ$) and $\\tan \\theta$ is strictly increasing on $(0^\\circ, 90^\\circ)$, we conclude:</p>
+                  $$\\alpha > \\beta$$
+                  <p class="mt-1 text-xs text-slate-500"><strong>Quick check:</strong> $\\tan \\beta = \\dfrac{20.9636}{14.6852} \\approx 1.4275 \\implies \\beta \\approx 55.0^\\circ$, and indeed $58.6^\\circ > 55.0^\\circ$.</p>
+                </div>
+                <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs sm:text-sm text-rose-900">
+                  <strong>Alternative check (hypotenuse):</strong> Since $PF \\perp BC$, $PF < PB$, giving $\\sin \\alpha = \\dfrac{PN}{PF} > \\dfrac{PN}{PB} = \\sin \\beta \\implies \\alpha > \\beta$. Use the <strong>Animate Overlay</strong> button below to swing $\\triangle PNB$ directly onto $\\triangle PNF$!
+                </div>
+                <div class="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-rose-950">
+                  <span class="font-semibold">Answer:</span>
+                  <span class="text-base font-extrabold text-rose-700">$\\alpha$ is greater ($\\alpha > \\beta$)</span>
+                </div>
+              </div>
+            `
+          }
+        },
+        zh: {
+          title: '直立棱錐 $VABCD$ — 立體幾何互動詳解',
+          subtitle: '立體三角學 · 切去棱錐截面與兩面角動畫',
+          problemHeading: '題目',
+          hideDetails: '隱藏題目',
+          showDetails: '顯示題目',
+          problemText: '圖 5(a) 所示為一直立棱錐 $VABCD$，其底面為正方形，其中 $\\angle VAB = 72^\\circ$，而底面的邊長為 $20\\text{ cm}$。設 $P$ 及 $Q$ 分別為 $VA$ 及 $VD$ 上的點，使得 $PQ$ 平行於 $BC$ 且 $\\angle PBA = 60^\\circ$。把棱錐 $VPBCQ$ 從 $VABCD$ 切去，形成一幾何模型，如圖 5(b) 所示。',
+          partAPrompt: '求 $AP$ 的長度。',
+          marksA: '（2 分）',
+          partBPrompt: '設 $\\alpha$ 為平面 $PBCQ$ 與底面 $ABCD$ 間的交角。(i) 求 $\\alpha$。(ii) 設 $\\beta$ 為 $PB$ 與底面 $ABCD$ 間的交角。$\\alpha$ 與 $\\beta$ 中，哪一個較大？試解釋你的答案。',
+          marksB: '（6 分）',
+          resetView: '重設視角',
+          orbitHint: '拖曳旋轉 · 滾輪／雙指縮放',
+          cutBtnPlay: '切去 VPBCQ',
+          cutBtnRestore: '合回棱錐',
+          cutSliderLabel: '移開切去部分 $VPBCQ$',
+          exploreTag: '自由探索模式',
+          exploreSub: '即時改變 $\\angle PBA$',
+          legPAB: '$\\triangle PAB$',
+          legPlane: '平面 $PBCQ$',
+          legAlpha: '$\\alpha$（平面交角）',
+          legBeta: '$\\beta$（棱 $PB$ 交角）',
+          tabs: { overview: '總覽', a: '(a) 部', bi: '(b)(i)', bii: '(b)(ii)' },
+          presets: { fig5a: '圖 5(a)', fig5b: '圖 5(b)', parta: '(a) 部', partbi: '(b)(i)', partbii: '(b)(ii)', top: '俯視圖' },
+          prev: '上一步',
+          next: '下一步',
+          summaryHeading: '最終答案總結',
+          sigFig: '三位有效數字',
+          footer: '所有 3D 坐標均由 $AB = 20\\text{ cm}$ 及 $\\angle VAB = 72^\\circ$ 精確解析計算得出，所有中間步驟均保留完整數值。',
+          compareBtnPlay: '播放重疊動畫',
+          compareBtnReset: '分開兩三角形',
+          compareSlider: '旋轉 $\\triangle PNB$ 重疊至 $\\triangle PNF$',
+          toScale: '按比例繪製',
+          interactiveOverlay: '互動重疊比較',
+          method1Btn: '方法一：垂足投影 ($\\triangle PNF$)',
+          method2Btn: '方法二：中點截面 ($\\triangle RES$)',
+          diagramTitles: {
+            overview: '截面結構與關鍵幾何量',
+            a: '正面側面 $\\triangle VAB$（包含 $\\triangle PAB$）',
+            bi_1: '直角三角形 $\\triangle VOM$、$\\triangle PNF$ 及底面平面圖',
+            bi_2: '中央對稱截面 $\\triangle RES$',
+            bii: '重疊比較：$\\triangle PNF$ 與 $\\triangle PNB$'
+          },
+          hudLabels: {
+            fig5a: '圖 5(a) — 原有棱錐',
+            fig5b: '圖 5(b) — 切去後模型',
+            parta: '(a) 部 — 三角形 PAB',
+            partbi: '(b)(i) — 夾角 α',
+            partbii: '(b)(ii) — 比較 α 與 β',
+            top: '俯視圖 — 正方形底面 ABCD'
+          },
+          sandboxNotice: '目前為探索角度 $\\angle PBA = {pba}^\\circ$。以下詳解採用題目設定 $\\angle PBA = 60^\\circ$（按 $60^\\circ$ 按鈕可即時還原）。',
+          steps: {
+            overview: `
+              <div class="space-y-4 text-sm leading-relaxed text-slate-700">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-lg font-bold text-slate-900">立體幾何結構總覽</h3>
+                  <span class="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-bold text-blue-700">合共 8 分</span>
+                </div>
+                <p>立體 $VABCD$ 為一<strong>直立正方形棱錐</strong>，頂點 $V$ 正好位於正方形底面 $ABCD$（邊長 $20\\text{ cm}$）的中心 $O$ 之正上方。</p>
+                <div class="grid gap-2.5 sm:grid-cols-2">
+                  <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div class="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">關鍵尺寸</div>
+                    <ul class="space-y-1 text-xs sm:text-sm">
+                      <li>• 底面邊長：$AB = BC = 20\\text{ cm}$</li>
+                      <li>• 側棱長：$VA = \\dfrac{10}{\\cos 72^\\circ} \\approx 32.36\\text{ cm}$</li>
+                      <li>• 斜高：$VM = 10\\tan 72^\\circ \\approx 30.78\\text{ cm}$</li>
+                      <li>• 直立高：$VO = \\sqrt{VM^2 - 10^2} \\approx 29.11\\text{ cm}$</li>
+                    </ul>
+                  </div>
+                  <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+                    <div class="mb-1 text-xs font-bold uppercase tracking-wide text-amber-800">截面 $PBCQ$ 的對稱性</div>
+                    <ul class="space-y-1 text-xs sm:text-sm">
+                      <li>• 在側面 $VAD$ 上，$PQ \\parallel BC \\parallel AD$</li>
+                      <li>• $\\triangle VPQ \\sim \\triangle VAD$，故 $\\dfrac{AP}{AV} = \\dfrac{DQ}{DV}$</li>
+                      <li>• $PBCQ$ 為一<strong>等腰梯形</strong>（$PB = QC$）</li>
+                      <li>• 試按左側的 <strong>切去 VPBCQ</strong> 按鈕觀看動畫！</li>
+                    </ul>
+                  </div>
+                </div>
+                <div class="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3.5 text-xs sm:text-sm text-indigo-950">
+                  <strong>溫習提示：</strong>點選上方 <strong>(a) 部</strong>、<strong>(b)(i)</strong> 及 <strong>(b)(ii)</strong>，左側的 3D 模型會自動轉至最佳觀察角度，並高亮顯示所需的輔助線與平面。
+                </div>
+              </div>
+            `,
+            a: `
+              <div class="space-y-3.5 text-sm leading-relaxed text-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-lg font-bold text-slate-900">(a) 部：求 $AP$ 的長度</h3>
+                  <span class="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-bold text-blue-700">2 分</span>
+                </div>
+                <p>觀察 3D 模型中藍色高亮的側面 $\\triangle VAB$，點 $P$ 位於棱 $VA$ 上，構成 $\\triangle PAB$。</p>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">步驟 1 · 求 $\\angle APB$</div>
+                  <p class="mt-1">考慮 $\\triangle PAB$ 的內角和為 $180^\\circ$：</p>
+                  $$\\angle APB = 180^\\circ - \\angle PAB - \\angle PBA = 180^\\circ - 72^\\circ - 60^\\circ = 48^\\circ$$
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">步驟 2 · 於 $\\triangle PAB$ 應用正弦公式</div>
+                  <p class="mt-1">已知底邊 $AB = 20\\text{ cm}$ 及三個內角：</p>
+                  $$\\frac{AP}{\\sin \\angle PBA} = \\frac{AB}{\\sin \\angle APB}$$
+                  $$\\frac{AP}{\\sin 60^\\circ} = \\frac{20}{\\sin 48^\\circ}$$
+                  $$AP = \\frac{20 \\sin 60^\\circ}{\\sin 48^\\circ} \\approx \\frac{17.3205}{0.74314} \\approx 23.3070\\text{ cm}$$
+                </div>
+                <div class="flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-blue-950">
+                  <span class="font-semibold">答案（準確至三位有效數字）：</span>
+                  <span class="text-base font-extrabold text-blue-700">$AP = 23.3\\text{ cm}$</span>
+                </div>
+              </div>
+            `,
+            bi_1: `
+              <div class="space-y-3.5 text-sm leading-relaxed text-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-lg font-bold text-slate-900">(b)(i) 部：求交角 $\\alpha$</h3>
+                  <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">方法一 · 垂足投影</span>
+                </div>
+                <p>平面 $PBCQ$ 與底面 $ABCD$ 的交線為 <strong>$BC$</strong>。設 $N$ 為 $P$ 在底面 $ABCD$ 上的垂足（即 $N$ 在對角線 $AC$ 上且 $PN \\perp ABCD$），並設 $F$ 為 $N$ 在 $BC$ 上的垂足。</p>
+                <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-xs sm:text-sm text-emerald-950">
+                  <strong>為何 $\\alpha = \\angle PFN$？</strong>由於 $PN \\perp BC$ 且 $NF \\perp BC$，故 $BC$ 垂直於平面 $PNF$，從而 $PF \\perp BC$。因此平面 $PBCQ$ 與底面 $ABCD$ 間的交角為 $\\angle PFN$。
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">步驟 1 · 求側棱 $VA$ 及高 $VO$</div>
+                  <p class="mt-1">設 $M$ 為 $AB$ 的中點（$AM = 10\\text{ cm}$）。於直角三角形 $\\triangle VAM$ 及 $\\triangle VOM$：</p>
+                  $$VA = \\frac{10}{\\cos 72^\\circ} \\approx 32.3607\\text{ cm}, \\qquad VM = 10\\tan 72^\\circ \\approx 30.7768\\text{ cm}$$
+                  $$VO = \\sqrt{VM^2 - OM^2} = \\sqrt{(10\\tan 72^\\circ)^2 - 10^2} \\approx 29.1069\\text{ cm}$$
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">步驟 2 · 利用相似三角形求高度 $PN$</div>
+                  <p class="mt-1">因 $\\triangle PAN \\sim \\triangle VAO$（兩者皆為直角三角形且共用 $\\angle VAO$）：</p>
+                  $$\\frac{PN}{VO} = \\frac{AN}{AO} = \\frac{AP}{VA} = t \\approx \\frac{23.3070}{32.3607} \\approx 0.72023$$
+                  $$PN = t \\cdot VO \\approx 0.72023 \\times 29.1069 \\approx 20.9636\\text{ cm}$$
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">步驟 3 · 在底面正方形 $ABCD$ 上求 $NF$</div>
+                  <p class="mt-1">設 $G$ 為 $N$ 至 $AB$ 的垂足。由於 $N$ 位於對角線 $AC$ 上，故 $AG = NG = 10t \\approx 7.2023\\text{ cm}$。因 $NGBF$ 為長方形：</p>
+                  $$NF = GB = AB - AG = 20 - 10t \\approx 20 - 7.2023 = 12.7977\\text{ cm}$$
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">步驟 4 · 於直角 $\\triangle PNF$ 求 $\\alpha$</div>
+                  $$\\tan \\alpha = \\frac{PN}{NF} \\approx \\frac{20.9636}{12.7977} \\approx 1.63807$$
+                  $$\\alpha \\approx 58.597^\\circ \\approx 58.6^\\circ$$
+                </div>
+                <div class="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-950">
+                  <span class="font-semibold">答案（準確至三位有效數字）：</span>
+                  <span class="text-base font-extrabold text-emerald-700">$\\alpha = 58.6^\\circ$</span>
+                </div>
+              </div>
+            `,
+            bi_2: `
+              <div class="space-y-3.5 text-sm leading-relaxed text-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-lg font-bold text-slate-900">(b)(i) 部：求交角 $\\alpha$</h3>
+                  <span class="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-bold text-indigo-700">方法二 · 中點截面</span>
+                </div>
+                <p>設 $R$、$S$ 及 $E$ 分別為 $PQ$、$BC$ 及 $AD$ 的中點。觀察 3D 模型中高亮的中央對稱截面 $\\triangle RES$。</p>
+                <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 text-xs sm:text-sm text-indigo-950">
+                  <strong>為何 $\\alpha = \\angle RSE$？</strong>因 $PBCQ$ 為等腰梯形（$PB = QC$、$PQ \\parallel BC$），中線 $RS$ 垂直於 $BC$；而在正方形底面上，$ES$ 亦垂直於 $BC$。故平面 $PBCQ$ 與底面 $ABCD$ 間的交角即為 $\\angle RSE$。
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">步驟 1 · 求 $ER$ 及 $\\angle RES$</div>
+                  <p class="mt-1">在等腰 $\\triangle VAD$ 中，斜高 $VE = VM = 10\\tan 72^\\circ \\approx 30.7768\\text{ cm}$。因 $PQ \\parallel AD$ 且 $AP/AV = t \\approx 0.72023$：</p>
+                  $$ER = t \\cdot VE \\approx 22.1663\\text{ cm}$$
+                  $$\\cos \\angle RES = \\frac{OE}{VE} = \\frac{10}{10\\tan 72^\\circ} = \\frac{1}{\\tan 72^\\circ} \\implies \\angle RES \\approx 71.0369^\\circ$$
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">步驟 2 · 於 $\\triangle RES$ 應用餘弦公式求 $RS$</div>
+                  <p class="mt-1">已知 $ES = 20\\text{ cm}$：</p>
+                  $$RS^2 = ER^2 + ES^2 - 2(ER)(ES)\\cos \\angle RES$$
+                  $$RS^2 \\approx 22.1663^2 + 20^2 - 2(22.1663)(20)\\cos 71.0369^\\circ \\approx 603.2546$$
+                  $$RS \\approx 24.5612\\text{ cm}$$
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">步驟 3 · 應用正弦公式求 $\\alpha = \\angle RSE$</div>
+                  $$\\frac{\\sin \\alpha}{ER} = \\frac{\\sin \\angle RES}{RS} \\implies \\sin \\alpha \\approx \\frac{22.1663 \\sin 71.0369^\\circ}{24.5612} \\approx 0.85352$$
+                  <p class="mt-1 text-xs text-slate-500">由於 $R$ 位於底面正方形內部之正上方，故 $\\angle RSE$ 為銳角（$< 90^\\circ$）。</p>
+                  $$\\alpha \\approx 58.597^\\circ \\approx 58.6^\\circ$$
+                </div>
+                <div class="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-950">
+                  <span class="font-semibold">答案（準確至三位有效數字）：</span>
+                  <span class="text-base font-extrabold text-emerald-700">$\\alpha = 58.6^\\circ$</span>
+                </div>
+              </div>
+            `,
+            bii: `
+              <div class="space-y-3.5 text-sm leading-relaxed text-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-lg font-bold text-slate-900">(b)(ii) 部：比較 $\\alpha$ 與 $\\beta$ 的大小</h3>
+                  <span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700">幾何證明</span>
+                </div>
+                <p>因 $N$ 為點 $P$ 在底面 $ABCD$ 上的投影（$PN \\perp ABCD$），故線段 $PB$ 在底面上的投影為 $NB$，直線 $PB$ 與底面間的交角為 <strong>$\\beta = \\angle PBN$</strong>。</p>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">步驟 1 · 比較水平邊長 $NF$ 與 $NB$</div>
+                  <p class="mt-1">在底面 $ABCD$ 上，$NF \\perp BC$，故 $\\triangle NFB$ 為直角三角形，而 $NB$ 為其斜邊（且 $BF \\approx 7.20\\text{ cm} > 0$）。因此：</p>
+                  $$NB = \\sqrt{NF^2 + BF^2} > NF$$
+                  <p class="mt-1 text-xs text-slate-500">數值參考：$NB \\approx 14.69\\text{ cm} > 12.80\\text{ cm} \\approx NF$。</p>
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">步驟 2 · 比較 $\\tan \\alpha$ 與 $\\tan \\beta$</div>
+                  <p class="mt-1">兩個直角三角形 $\\triangle PNF$ 與 $\\triangle PNB$ 共用同一條直立高 $PN > 0$：</p>
+                  $$\\tan \\alpha = \\frac{PN}{NF} \\quad\\text{及}\\quad \\tan \\beta = \\frac{PN}{NB}$$
+                  <p class="mt-1">由於 $PN > 0$ 且 $NF < NB$，可得：</p>
+                  $$\\tan \\alpha > \\tan \\beta$$
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+                  <div class="text-xs font-bold uppercase tracking-wide text-slate-500">步驟 3 · 結論（利用 $\\tan$ 函數的單調性）</div>
+                  <p class="mt-1">由於 $\\alpha$ 與 $\\beta$ 均為銳角（$0^\\circ < \\alpha, \\beta < 90^\\circ$），而 $\\tan \\theta$ 在 $(0^\\circ, 90^\\circ)$ 上嚴格遞增，因此：</p>
+                  $$\\alpha > \\beta$$
+                  <p class="mt-1 text-xs text-slate-500"><strong>數值核對：</strong>$\\tan \\beta = \\dfrac{20.9636}{14.6852} \\approx 1.4275 \\implies \\beta \\approx 55.0^\\circ$，確實有 $58.6^\\circ > 55.0^\\circ$。</p>
+                </div>
+                <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs sm:text-sm text-rose-900">
+                  <strong>另一解釋（斜邊法）：</strong>由於 $PF \\perp BC$，故 $PF < PB$，從而 $\\sin \\alpha = \\dfrac{PN}{PF} > \\dfrac{PN}{PB} = \\sin \\beta \\implies \\alpha > \\beta$。試按下方 <strong>播放重疊動畫</strong> 直觀比較兩直角三角形！
+                </div>
+                <div class="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-rose-950">
+                  <span class="font-semibold">答案：</span>
+                  <span class="text-base font-extrabold text-rose-700">$\\alpha$ 較大（$\\alpha > \\beta$）</span>
+                </div>
+              </div>
+            `
+          }
+        }
+      };
+
+      // =========================================================================
+      // 4. CAMERA PRESETS
+      // =========================================================================
+      const CAMERA_PRESETS = {
+        fig5a:   { theta: 0.44, phi: 1.15, radius: 60, target: { x: 0, y: 12.5, z: 0 } },
+        fig5b:   { theta: 0.44, phi: 1.15, radius: 60, target: { x: 0, y: 12.5, z: 0 } },
+        parta:   { theta: 0.16, phi: 1.24, radius: 54, target: { x: 0, y: 12.0, z: 4 } },
+        partbi:  { theta: 0.34, phi: 1.18, radius: 52, target: { x: 1.5, y: 9.0, z: 1.0 } },
+        partbii: { theta: 0.56, phi: 1.08, radius: 53, target: { x: 1.5, y: 8.5, z: 2.0 } },
+        top:     { theta: 0.01, phi: 0.18, radius: 58, target: { x: 0, y: 2.0, z: 0 } }
+      };
+
+      const orbit = {
+        theta: CAMERA_PRESETS.fig5b.theta,
+        phi: CAMERA_PRESETS.fig5b.phi,
+        radius: CAMERA_PRESETS.fig5b.radius,
+        target: { ...CAMERA_PRESETS.fig5b.target },
+        goalTheta: CAMERA_PRESETS.fig5b.theta,
+        goalPhi: CAMERA_PRESETS.fig5b.phi,
+        goalRadius: CAMERA_PRESETS.fig5b.radius,
+        goalTarget: { ...CAMERA_PRESETS.fig5b.target },
+        lerping: false
+      };
+
+      function goToPreset(presetName, instant = false) {
+        state.preset = presetName;
+        const p = CAMERA_PRESETS[presetName] || CAMERA_PRESETS.fig5b;
+        orbit.goalTheta = p.theta;
+        orbit.goalPhi = p.phi;
+        orbit.goalRadius = p.radius;
+        orbit.goalTarget = { ...p.target };
+        if (instant) {
+          orbit.theta = p.theta;
+          orbit.phi = p.phi;
+          orbit.radius = p.radius;
+          orbit.target = { ...p.target };
+          orbit.lerping = false;
+        } else {
+          orbit.lerping = true;
+        }
+        updateCameraFromOrbit();
+        updatePresetChips();
+        updateHudStageBadge();
+      }
+
+      // =========================================================================
+      // 5. THREE.JS 3D SCENE SETUP & SOFTWARE CANVAS 2D FALLBACK
+      // =========================================================================
+      let scene, camera, renderer, viewportEl, canvasEl;
+      let worldRoot, baseGrid;
+      let modelGroup, topGroup, ghostGroup, overlayGroup, labelGroup, topLabelGroup;
+
+      // Software 3D (Canvas 2D) fallback state when WebGL is unavailable
+      let useFallback2D = false;
+      let ctx2d = null;
+      let fbWidth = 600;
+      let fbHeight = 450;
+      let fbDpr = 1;
+      const LIGHT_DIR = norm3({ x: 0.45, y: 0.78, z: 0.43 });
+
+      function copyPt(p) {
+        return { x: p.x, y: p.y, z: p.z };
+      }
+
+      function sub3(a, b) {
+        return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
+      }
+
+      function dot3(a, b) {
+        return a.x * b.x + a.y * b.y + a.z * b.z;
+      }
+
+      function cross3(a, b) {
+        return {
+          x: a.y * b.z - a.z * b.y,
+          y: a.z * b.x - a.x * b.z,
+          z: a.x * b.y - a.y * b.x
+        };
+      }
+
+      function norm3(v) {
+        const len = Math.hypot(v.x, v.y, v.z);
+        if (len < 1e-6) return { x: 0, y: 1, z: 0 };
+        return { x: v.x / len, y: v.y / len, z: v.z / len };
+      }
+
+      function hexToRgba(hex, alpha = 1) {
+        const num = typeof hex === 'number' ? hex : parseInt(String(hex).replace('#', ''), 16);
+        const r = (num >> 16) & 255;
+        const g = (num >> 8) & 255;
+        const b = num & 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      function shadeHexColor(hex, factor) {
+        const num = typeof hex === 'number' ? hex : parseInt(String(hex).replace('#', ''), 16);
+        const r = Math.min(255, Math.max(0, Math.round(((num >> 16) & 255) * factor)));
+        const g = Math.min(255, Math.max(0, Math.round(((num >> 8) & 255) * factor)));
+        const b = Math.min(255, Math.max(0, Math.round((num & 255) * factor)));
+        return [r, g, b];
+      }
+
+      function v3(p) {
+        return new THREE.Vector3(p.x, p.y, p.z);
+      }
+
+      function makeFbGroup() {
+        return {
+          isFallbackGroup: true,
+          visible: true,
+          position: {
+            x: 0, y: 0, z: 0,
+            set(nx, ny, nz) { this.x = nx; this.y = ny; this.z = nz; }
+          },
+          items: [],
+          add() {}
+        };
+      }
+
+      /**
+       * Probes WebGL on a temporary off-screen canvas so failed creation
+       * never throws or locks the visible #three-canvas element.
+       */
+      function canUseWebGL() {
+        try {
+          const testCanvas = document.createElement('canvas');
+          const opts = { failIfMajorPerformanceCaveat: false, alpha: true, antialias: true };
+          const gl = testCanvas.getContext('webgl2', opts)
+            || testCanvas.getContext('webgl', opts)
+            || testCanvas.getContext('experimental-webgl', opts);
+          if (!gl) return false;
+          const ext = gl.getExtension('WEBGL_lose_context');
+          if (ext) ext.loseContext();
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      /**
+       * Properly clears all children in a group and disposes Three.js GPU assets.
+       */
+      function clearGroup(group) {
+        if (!group) return;
+        if (group.isFallbackGroup) {
+          group.items.length = 0;
+          return;
+        }
+        while (group.children.length > 0) {
+          const obj = group.children[0];
+          group.remove(obj);
+          if (obj === topLabelGroup) continue;
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) {
+              obj.material.forEach(m => {
+                if (m.map) m.map.dispose();
+                m.dispose();
+              });
+            } else {
+              if (obj.material.map) obj.material.map.dispose();
+              obj.material.dispose();
+            }
+          }
+        }
+      }
+
+      /**
+       * Adds a thick cylindrical 3D segment (or crisp projected line in fallback mode).
+       */
+      function addRod(group, p1, p2, radius, color, opacity = 1.0, renderOrder = 10) {
+        if (!group) return null;
+        if (group.isFallbackGroup) {
+          group.items.push({
+            type: 'line',
+            p1: copyPt(p1),
+            p2: copyPt(p2),
+            width: Math.max(1.8, radius * 14),
+            color,
+            opacity,
+            dashed: false,
+            order: renderOrder
+          });
+          return null;
+        }
+        const a = v3(p1);
+        const b = v3(p2);
+        const dir = new THREE.Vector3().subVectors(b, a);
+        const len = dir.length();
+        if (len < 1e-4) return null;
+
+        const geo = new THREE.CylinderGeometry(radius, radius, len, 10, 1);
+        const mat = new THREE.MeshStandardMaterial({
+          color,
+          roughness: 0.45,
+          metalness: 0.1,
+          transparent: opacity < 1,
+          opacity
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.copy(a).add(b).multiplyScalar(0.5);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+        mesh.renderOrder = renderOrder;
+        group.add(mesh);
+        return mesh;
+      }
+
+      /**
+       * Adds a dashed guide / hidden edge segment.
+       */
+      function addDashedLine(group, p1, p2, color, dashSize = 0.7, gapSize = 0.45, opacity = 0.85, renderOrder = 5) {
+        if (!group) return null;
+        if (group.isFallbackGroup) {
+          group.items.push({
+            type: 'line',
+            p1: copyPt(p1),
+            p2: copyPt(p2),
+            width: 1.5,
+            color,
+            opacity,
+            dashed: true,
+            dashSize,
+            gapSize,
+            order: renderOrder
+          });
+          return null;
+        }
+        const geo = new THREE.BufferGeometry().setFromPoints([v3(p1), v3(p2)]);
+        const mat = new THREE.LineDashedMaterial({
+          color,
+          dashSize,
+          gapSize,
+          transparent: opacity < 1,
+          opacity
+        });
+        const line = new THREE.Line(geo, mat);
+        line.computeLineDistances();
+        line.renderOrder = renderOrder;
+        group.add(line);
+        return line;
+      }
+
+      /**
+       * Adds a translucent planar polygon fan (3+ coplanar points in order).
+       */
+      function addPolygon(group, pts, color, opacity = 0.35, renderOrder = 2, depthWrite = false) {
+        if (!group || pts.length < 3) return null;
+        if (group.isFallbackGroup) {
+          group.items.push({
+            type: 'poly',
+            pts: pts.map(copyPt),
+            color,
+            opacity,
+            order: renderOrder
+          });
+          return null;
+        }
+        const positions = [];
+        for (let i = 1; i < pts.length - 1; i++) {
+          positions.push(
+            pts[0].x, pts[0].y, pts[0].z,
+            pts[i].x, pts[i].y, pts[i].z,
+            pts[i + 1].x, pts[i + 1].y, pts[i + 1].z
+          );
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.computeVertexNormals();
+
+        const mat = new THREE.MeshStandardMaterial({
+          color,
+          transparent: opacity < 1,
+          opacity,
+          side: THREE.DoubleSide,
+          roughness: 0.65,
+          metalness: 0.05,
+          depthWrite
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.renderOrder = renderOrder;
+        group.add(mesh);
+        return mesh;
+      }
+
+      /**
+       * Adds a right-angle square indicator at `corner` aligned along `p1 - corner` and `p2 - corner`.
+       */
+      function addRightAngleMarker(group, corner, p1, p2, size = 1.6, color = 0x0f172a) {
+        const c = copyPt(corner);
+        const u = norm3(sub3(p1, c));
+        const w = norm3(sub3(p2, c));
+        const q1 = { x: c.x + u.x * size, y: c.y + u.y * size, z: c.z + u.z * size };
+        const q2 = { x: q1.x + w.x * size, y: q1.y + w.y * size, z: q1.z + w.z * size };
+        const q3 = { x: c.x + w.x * size, y: c.y + w.y * size, z: c.z + w.z * size };
+        addRod(group, q1, q2, 0.085, color, 0.95, 16);
+        addRod(group, q2, q3, 0.085, color, 0.95, 16);
+      }
+
+      /**
+       * Adds a colored 3D angle arc wedge at `center` between rays toward `p1` and `p2`.
+       * Returns the midpoint world coordinate for positioning a label pill cleanly.
+       */
+      function addAngleArc(group, center, p1, p2, radius, color, fillOpacity = 0.28) {
+        const c = copyPt(center);
+        const u = norm3(sub3(p1, c));
+        const w = norm3(sub3(p2, c));
+        const dot = Math.max(-1, Math.min(1, dot3(u, w)));
+        const angle = Math.acos(dot);
+        if (angle < 0.03) return null;
+
+        const vRaw = { x: w.x - u.x * dot, y: w.y - u.y * dot, z: w.z - u.z * dot };
+        const vLen = Math.hypot(vRaw.x, vRaw.y, vRaw.z);
+        if (vLen < 1e-4) return null;
+        const v = { x: vRaw.x / vLen, y: vRaw.y / vLen, z: vRaw.z / vLen };
+
+        const segs = 24;
+        const arcPts = [];
+        for (let i = 0; i <= segs; i++) {
+          const a = (angle * i) / segs;
+          arcPts.push({
+            x: c.x + (u.x * Math.cos(a) + v.x * Math.sin(a)) * radius,
+            y: c.y + (u.y * Math.cos(a) + v.y * Math.sin(a)) * radius,
+            z: c.z + (u.z * Math.cos(a) + v.z * Math.sin(a)) * radius
+          });
+        }
+
+        const mid = angle / 2;
+        const labelPos = {
+          x: c.x + (u.x * Math.cos(mid) + v.x * Math.sin(mid)) * (radius + 2.1),
+          y: c.y + (u.y * Math.cos(mid) + v.y * Math.sin(mid)) * (radius + 2.1),
+          z: c.z + (u.z * Math.cos(mid) + v.z * Math.sin(mid)) * (radius + 2.1)
+        };
+
+        if (group.isFallbackGroup) {
+          group.items.push({
+            type: 'sector',
+            center: copyPt(c),
+            arcPts: arcPts.map(copyPt),
+            color,
+            fillOpacity,
+            order: 14
+          });
+          group.items.push({
+            type: 'polyline',
+            pts: arcPts.map(copyPt),
+            color,
+            width: 2.6,
+            order: 15
+          });
+          return labelPos;
+        }
+
+        const pos = [];
+        for (let i = 0; i < segs; i++) {
+          pos.push(
+            c.x, c.y, c.z,
+            arcPts[i].x, arcPts[i].y, arcPts[i].z,
+            arcPts[i + 1].x, arcPts[i + 1].y, arcPts[i + 1].z
+          );
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        const mat = new THREE.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity: fillOpacity,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const sector = new THREE.Mesh(geo, mat);
+        sector.renderOrder = 14;
+        group.add(sector);
+
+        const curve = new THREE.CatmullRomCurve3(arcPts.map(v3));
+        const tubeGeo = new THREE.TubeGeometry(curve, segs, 0.12, 8, false);
+        const tubeMat = new THREE.MeshBasicMaterial({ color });
+        const tube = new THREE.Mesh(tubeGeo, tubeMat);
+        tube.renderOrder = 15;
+        group.add(tube);
+
+        return labelPos;
+      }
+
+      /**
+       * Adds a spherical vertex dot marker.
+       */
+      function addPointDot(group, p, color = 0x1e293b, radius = 0.42) {
+        if (!group) return null;
+        if (group.isFallbackGroup) {
+          group.items.push({
+            type: 'dot',
+            p: copyPt(p),
+            color,
+            radius,
+            order: 18
+          });
+          return null;
+        }
+        const geo = new THREE.SphereGeometry(radius, 16, 16);
+        const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.15 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(p.x, p.y, p.z);
+        mesh.renderOrder = 18;
+        group.add(mesh);
+        return mesh;
+      }
+
+      /**
+       * Adds a crisp floating pill label (CanvasTexture sprite in WebGL, vector pill in 2D mode).
+       */
+      function addSpriteLabel(group, pos, text, options = {}) {
+        if (!group) return null;
+        const {
+          bg = 'rgba(255, 255, 255, 0.94)',
+          border = 'rgba(15, 23, 42, 0.22)',
+          color = '#0f172a',
+          fontSize = 42,
+          scale = 2.6,
+          italic = true,
+          bold = true,
+          offset = [0, 0, 0]
+        } = options;
+
+        if (group.isFallbackGroup) {
+          group.items.push({
+            type: 'label',
+            p: { x: pos.x + offset[0], y: pos.y + offset[1], z: pos.z + offset[2] },
+            text, bg, border, color, scale, italic, bold
+          });
+          return null;
+        }
+
+        const c = document.createElement('canvas');
+        const cctx = c.getContext('2d');
+        const fontStr = `${italic ? 'italic ' : ''}${bold ? '700 ' : '600 '}${fontSize}px "Inter", Georgia, serif`;
+        cctx.font = fontStr;
+        const metrics = cctx.measureText(text);
+        const padX = 24;
+        const padY = 14;
+        c.width = Math.ceil(metrics.width + padX * 2);
+        c.height = Math.ceil(fontSize + padY * 2);
+
+        const r = Math.min(20, c.height * 0.38);
+        cctx.fillStyle = bg;
+        cctx.strokeStyle = border;
+        cctx.lineWidth = 4;
+        cctx.beginPath();
+        cctx.moveTo(r + 2, 2);
+        cctx.lineTo(c.width - r - 2, 2);
+        cctx.quadraticCurveTo(c.width - 2, 2, c.width - 2, r + 2);
+        cctx.lineTo(c.width - 2, c.height - r - 2);
+        cctx.quadraticCurveTo(c.width - 2, c.height - 2, c.width - r - 2, c.height - 2);
+        cctx.lineTo(r + 2, c.height - 2);
+        cctx.quadraticCurveTo(2, c.height - 2, 2, c.height - r - 2);
+        cctx.lineTo(2, r + 2);
+        cctx.quadraticCurveTo(2, 2, r + 2, 2);
+        cctx.closePath();
+        cctx.fill();
+        cctx.stroke();
+
+        cctx.font = fontStr;
+        cctx.fillStyle = color;
+        cctx.textAlign = 'center';
+        cctx.textBaseline = 'middle';
+        cctx.fillText(text, c.width / 2, c.height / 2 + 2);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+        const sprite = new THREE.Sprite(mat);
+        sprite.position.set(pos.x + offset[0], pos.y + offset[1], pos.z + offset[2]);
+        const aspect = c.width / c.height;
+        sprite.scale.set(scale * aspect, scale, 1);
+        sprite.renderOrder = 30;
+        group.add(sprite);
+        return sprite;
+      }
+
+      /**
+       * Initializes software Canvas 2D 3D-projection fallback engine.
+       */
+      function initFallback2D() {
+        useFallback2D = true;
+        ctx2d = canvasEl.getContext('2d');
+        if (!ctx2d && canvasEl.parentNode) {
+          const fresh = canvasEl.cloneNode(false);
+          canvasEl.parentNode.replaceChild(fresh, canvasEl);
+          canvasEl = fresh;
+          ctx2d = canvasEl.getContext('2d');
+        }
+        modelGroup = makeFbGroup();
+        topGroup = makeFbGroup();
+        ghostGroup = makeFbGroup();
+        overlayGroup = makeFbGroup();
+        labelGroup = makeFbGroup();
+        topLabelGroup = makeFbGroup();
+      }
+
+      /**
+       * Software 3D painter's-algorithm renderer mirroring the Three.js PerspectiveCamera(40).
+       */
+      function renderFallback2D() {
+        if (!ctx2d || fbWidth < 10 || fbHeight < 10) return;
+        const w = fbWidth;
+        const h = fbHeight;
+        ctx2d.setTransform(fbDpr, 0, 0, fbDpr, 0, 0);
+        ctx2d.clearRect(0, 0, w, h);
+
+        const sinPhi = Math.sin(orbit.phi);
+        const camPos = {
+          x: orbit.target.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
+          y: orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+          z: orbit.target.z + orbit.radius * sinPhi * Math.cos(orbit.theta)
+        };
+        const fwd = norm3(sub3(orbit.target, camPos));
+        const right = norm3(cross3(fwd, { x: 0, y: 1, z: 0 }));
+        const camUp = cross3(right, fwd);
+        const focal = (h / 2) / Math.tan((40 * DEG) / 2);
+
+        function project(p) {
+          const rel = sub3(p, camPos);
+          const z = dot3(rel, fwd);
+          if (z <= 0.5) return null;
+          return {
+            x: w / 2 + (dot3(rel, right) / z) * focal,
+            y: h / 2 - (dot3(rel, camUp) / z) * focal,
+            z
+          };
+        }
+
+        function shiftPt(p, off) {
+          return { x: p.x + off.x, y: p.y + off.y, z: p.z + off.z };
+        }
+
+        // 1. Studio floor grid at y = -0.05
+        ctx2d.setLineDash([]);
+        for (let i = -22; i <= 22; i += 2) {
+          ctx2d.strokeStyle = i === 0 ? '#cbd5e1' : '#e2e8f0';
+          ctx2d.lineWidth = i === 0 ? 1.2 : 0.85;
+          const a = project({ x: i, y: -0.05, z: -22 });
+          const b = project({ x: i, y: -0.05, z: 22 });
+          if (a && b) {
+            ctx2d.beginPath();
+            ctx2d.moveTo(a.x, a.y);
+            ctx2d.lineTo(b.x, b.y);
+            ctx2d.stroke();
+          }
+          const c = project({ x: -22, y: -0.05, z: i });
+          const d = project({ x: 22, y: -0.05, z: i });
+          if (c && d) {
+            ctx2d.beginPath();
+            ctx2d.moveTo(c.x, c.y);
+            ctx2d.lineTo(d.x, d.y);
+            ctx2d.stroke();
+          }
+        }
+
+        // 2. Gather primitives
+        const polys = [];
+        const lines = [];
+        const dots = [];
+        const activeGroups = [ghostGroup, modelGroup, topGroup, overlayGroup];
+
+        for (const grp of activeGroups) {
+          if (!grp || !grp.visible) continue;
+          const off = grp.position;
+          for (const it of grp.items) {
+            if (it.type === 'poly') {
+              const worldPts = it.pts.map(p => shiftPt(p, off));
+              const projPts = worldPts.map(project);
+              if (projPts.some(pt => !pt)) continue;
+              const avgZ = projPts.reduce((s, p) => s + p.z, 0) / projPts.length;
+              const normal = norm3(cross3(sub3(worldPts[1], worldPts[0]), sub3(worldPts[2], worldPts[0])));
+              const tier = it.order <= 1 ? 0 : it.order <= 4 ? 1 : 2;
+              polys.push({ ...it, projPts, avgZ, normal, tier });
+            } else if (it.type === 'sector') {
+              const cp = project(shiftPt(it.center, off));
+              const ap = it.arcPts.map(p => project(shiftPt(p, off)));
+              if (!cp || ap.some(pt => !pt)) continue;
+              const avgZ = (cp.z + ap.reduce((s, p) => s + p.z, 0)) / (ap.length + 1);
+              polys.push({ ...it, cp, ap, avgZ, tier: 3 });
+            } else if (it.type === 'line') {
+              const p1 = project(shiftPt(it.p1, off));
+              const p2 = project(shiftPt(it.p2, off));
+              if (!p1 || !p2) continue;
+              lines.push({ ...it, p1, p2, avgZ: (p1.z + p2.z) / 2 });
+            } else if (it.type === 'polyline') {
+              const pts = it.pts.map(p => project(shiftPt(p, off)));
+              if (pts.some(pt => !pt)) continue;
+              const avgZ = pts.reduce((s, p) => s + p.z, 0) / pts.length;
+              lines.push({ ...it, pts, avgZ, dashed: false });
+            } else if (it.type === 'dot') {
+              const pt = project(shiftPt(it.p, off));
+              if (!pt) continue;
+              dots.push({ ...it, pt });
+            }
+          }
+        }
+
+        // 3. Draw shaded translucent polygons & sectors
+        polys.sort((a, b) => (a.tier - b.tier) || (b.avgZ - a.avgZ));
+        for (const p of polys) {
+          ctx2d.beginPath();
+          if (p.type === 'sector') {
+            ctx2d.moveTo(p.cp.x, p.cp.y);
+            for (const q of p.ap) ctx2d.lineTo(q.x, q.y);
+            ctx2d.closePath();
+            ctx2d.fillStyle = hexToRgba(p.color, p.fillOpacity);
+          } else {
+            ctx2d.moveTo(p.projPts[0].x, p.projPts[0].y);
+            for (let i = 1; i < p.projPts.length; i++) ctx2d.lineTo(p.projPts[i].x, p.projPts[i].y);
+            ctx2d.closePath();
+            const shade = 0.78 + 0.28 * Math.abs(dot3(p.normal, LIGHT_DIR));
+            const [r, g, b] = shadeHexColor(p.color, shade);
+            ctx2d.fillStyle = `rgba(${r}, ${g}, ${b}, ${p.opacity})`;
+          }
+          ctx2d.fill();
+        }
+
+        // 4. Draw dashed lines then solid edges
+        lines.sort((a, b) => ((a.dashed ? 0 : 1) - (b.dashed ? 0 : 1)) || (a.order - b.order) || (b.avgZ - a.avgZ));
+        ctx2d.lineCap = 'round';
+        ctx2d.lineJoin = 'round';
+        for (const l of lines) {
+          ctx2d.strokeStyle = hexToRgba(l.color, l.opacity !== undefined ? l.opacity : 1);
+          if (l.dashed) {
+            const dashPx = Math.max(4, Math.min(9, (l.dashSize || 0.7) * 7.5));
+            const gapPx = Math.max(3, Math.min(7, (l.gapSize || 0.45) * 7.5));
+            ctx2d.setLineDash([dashPx, gapPx]);
+            ctx2d.lineWidth = Math.max(1.2, l.width);
+          } else {
+            ctx2d.setLineDash([]);
+            ctx2d.lineWidth = Math.max(1.4, Math.min(5.2, (l.width * 38) / l.avgZ));
+          }
+          ctx2d.beginPath();
+          if (l.type === 'polyline') {
+            ctx2d.moveTo(l.pts[0].x, l.pts[0].y);
+            for (let i = 1; i < l.pts.length; i++) ctx2d.lineTo(l.pts[i].x, l.pts[i].y);
+          } else {
+            ctx2d.moveTo(l.p1.x, l.p1.y);
+            ctx2d.lineTo(l.p2.x, l.p2.y);
+          }
+          ctx2d.stroke();
+        }
+        ctx2d.setLineDash([]);
+
+        // 5. Draw vertex dots
+        dots.sort((a, b) => b.pt.z - a.pt.z);
+        for (const d of dots) {
+          const r = Math.max(2.6, Math.min(7, (d.radius * focal) / d.pt.z));
+          ctx2d.beginPath();
+          ctx2d.arc(d.pt.x, d.pt.y, r, 0, Math.PI * 2);
+          ctx2d.fillStyle = hexToRgba(d.color, 1);
+          ctx2d.fill();
+          ctx2d.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+          ctx2d.lineWidth = 1.2;
+          ctx2d.stroke();
+        }
+
+        // 6. Draw pill labels on top
+        const labelSources = [];
+        if (labelGroup && labelGroup.visible) {
+          for (const lb of labelGroup.items) labelSources.push({ lb, off: { x: 0, y: 0, z: 0 } });
+        }
+        if (topGroup && topGroup.visible && topLabelGroup && topLabelGroup.visible) {
+          for (const lb of topLabelGroup.items) labelSources.push({ lb, off: topGroup.position });
+        }
+
+        for (const { lb, off } of labelSources) {
+          const pt = project(shiftPt(lb.p, off));
+          if (!pt) continue;
+          const fontPx = Math.max(10.5, Math.min(13.5, lb.scale * 4.8));
+          ctx2d.font = `${lb.italic ? 'italic ' : ''}${lb.bold ? '700 ' : '600 '}${fontPx}px "Inter", Georgia, serif`;
+          const tw = ctx2d.measureText(lb.text).width;
+          const padX = 6;
+          const bw = tw + padX * 2;
+          const bh = fontPx + 7;
+          const bx = pt.x - bw / 2;
+          const by = pt.y - bh / 2;
+          const br = bh * 0.36;
+
+          ctx2d.beginPath();
+          ctx2d.moveTo(bx + br, by);
+          ctx2d.lineTo(bx + bw - br, by);
+          ctx2d.quadraticCurveTo(bx + bw, by, bx + bw, by + br);
+          ctx2d.lineTo(bx + bw, by + bh - br);
+          ctx2d.quadraticCurveTo(bx + bw, by + bh, bx + bw - br, by + bh);
+          ctx2d.lineTo(bx + br, by + bh);
+          ctx2d.quadraticCurveTo(bx, by + bh, bx, by + bh - br);
+          ctx2d.lineTo(bx, by + br);
+          ctx2d.quadraticCurveTo(bx, by, bx + br, by);
+          ctx2d.closePath();
+
+          ctx2d.fillStyle = lb.bg;
+          ctx2d.fill();
+          ctx2d.strokeStyle = lb.border;
+          ctx2d.lineWidth = 1.2;
+          ctx2d.stroke();
+
+          ctx2d.fillStyle = lb.color;
+          ctx2d.textAlign = 'center';
+          ctx2d.textBaseline = 'middle';
+          ctx2d.fillText(lb.text, pt.x, pt.y + 0.5);
+        }
+      }
+
+      /**
+       * Initializes Three.js renderer with automatic software Canvas 2D fallback.
+       */
+      function initThree() {
+        viewportEl = document.getElementById('viewport-wrapper');
+        canvasEl = document.getElementById('three-canvas');
+
+        const width = viewportEl.clientWidth || 600;
+        const height = viewportEl.clientHeight || 450;
+
+        if (typeof window.THREE === 'undefined' || !canUseWebGL()) {
+          initFallback2D();
+        } else {
+          try {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(40, width / height, 0.5, 400);
+
+            renderer = new THREE.WebGLRenderer({
+              canvas: canvasEl,
+              antialias: true,
+              alpha: true,
+              powerPreference: 'default',
+              failIfMajorPerformanceCaveat: false
+            });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(width, height, false);
+
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.92);
+            hemiLight.position.set(0, 50, 0);
+            scene.add(hemiLight);
+
+            const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.72);
+            dirLight1.position.set(28, 45, 36);
+            scene.add(dirLight1);
+
+            const dirLight2 = new THREE.DirectionalLight(0xc7d2fe, 0.45);
+            dirLight2.position.set(-30, 18, -25);
+            scene.add(dirLight2);
+
+            worldRoot = new THREE.Group();
+            scene.add(worldRoot);
+
+            baseGrid = new THREE.GridHelper(44, 22, 0xcbd5e1, 0xe2e8f0);
+            baseGrid.position.y = -0.05;
+            worldRoot.add(baseGrid);
+
+            modelGroup = new THREE.Group();
+            topGroup = new THREE.Group();
+            ghostGroup = new THREE.Group();
+            overlayGroup = new THREE.Group();
+            labelGroup = new THREE.Group();
+            topLabelGroup = new THREE.Group();
+
+            worldRoot.add(ghostGroup);
+            worldRoot.add(modelGroup);
+            worldRoot.add(topGroup);
+            worldRoot.add(overlayGroup);
+            worldRoot.add(labelGroup);
+            topGroup.add(topLabelGroup);
+          } catch (webglErr) {
+            console.warn('WebGL unavailable, falling back to Canvas 2D 3D-projection:', webglErr.message);
+            renderer = null;
+            scene = null;
+            camera = null;
+            initFallback2D();
+          }
+        }
+
+        attachOrbitControls();
+        resizeViewport();
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => resizeViewport());
+          ro.observe(viewportEl);
+        }
+        window.addEventListener('resize', resizeViewport);
+      }
+
+      function resizeViewport() {
+        if (!viewportEl) return;
+        const w = viewportEl.clientWidth;
+        const h = viewportEl.clientHeight;
+        if (w < 10 || h < 10) return;
+
+        if (useFallback2D) {
+          fbDpr = Math.min(window.devicePixelRatio || 1, 2);
+          fbWidth = w;
+          fbHeight = h;
+          canvasEl.width = Math.floor(w * fbDpr);
+          canvasEl.height = Math.floor(h * fbDpr);
+          renderFallback2D();
+          return;
+        }
+        if (!renderer || !camera) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+
+      function updateCameraFromOrbit() {
+        orbit.phi = Math.max(0.16, Math.min(Math.PI / 2 - 0.04, orbit.phi));
+        orbit.radius = Math.max(20, Math.min(95, orbit.radius));
+        if (!camera) return;
+        const sinPhi = Math.sin(orbit.phi);
+        camera.position.set(
+          orbit.target.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
+          orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+          orbit.target.z + orbit.radius * sinPhi * Math.cos(orbit.theta)
+        );
+        camera.lookAt(orbit.target);
+      }
+
+      /**
+       * Mouse drag + Wheel + Touch drag & 2-finger pinch zoom orbit controls.
+       */
+      function attachOrbitControls() {
+        let isDragging = false;
+        let lastX = 0;
+        let lastY = 0;
+        let lastPinchDist = 0;
+
+        canvasEl.addEventListener('mousedown', (e) => {
+          isDragging = true;
+          orbit.lerping = false;
+          lastX = e.clientX;
+          lastY = e.clientY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (!isDragging) return;
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          orbit.theta -= dx * 0.0085;
+          orbit.phi -= dy * 0.008;
+          updateCameraFromOrbit();
+        });
+
+        window.addEventListener('mouseup', () => { isDragging = false; });
+
+        canvasEl.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          orbit.lerping = false;
+          orbit.radius += e.deltaY * 0.045;
+          updateCameraFromOrbit();
+        }, { passive: false });
+
+        canvasEl.addEventListener('touchstart', (e) => {
+          orbit.lerping = false;
+          if (e.touches.length === 1) {
+            isDragging = true;
+            lastX = e.touches[0].clientX;
+            lastY = e.touches[0].clientY;
+          } else if (e.touches.length === 2) {
+            isDragging = false;
+            lastPinchDist = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY
+            );
+          }
+        }, { passive: true });
+
+        canvasEl.addEventListener('touchmove', (e) => {
+          e.preventDefault();
+          if (e.touches.length === 1 && isDragging) {
+            const dx = e.touches[0].clientX - lastX;
+            const dy = e.touches[0].clientY - lastY;
+            lastX = e.touches[0].clientX;
+            lastY = e.touches[0].clientY;
+            orbit.theta -= dx * 0.0095;
+            orbit.phi -= dy * 0.009;
+            updateCameraFromOrbit();
+          } else if (e.touches.length === 2) {
+            const dist = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY
+            );
+            orbit.radius -= (dist - lastPinchDist) * 0.14;
+            lastPinchDist = dist;
+            updateCameraFromOrbit();
+          }
+        }, { passive: false });
+
+        canvasEl.addEventListener('touchend', () => { isDragging = false; });
+      }
+
+      // =========================================================================
+      // 6. SCENE BUILDER (SYNCS 3D GEOMETRY TO CURRENT STEP, METHOD & SANDBOX)
+      // =========================================================================
+      function rebuildScene() {
+        if (!modelGroup || !topGroup || !ghostGroup || !overlayGroup || !labelGroup) return;
+
+        clearGroup(modelGroup);
+        clearGroup(topGroup);
+        clearGroup(ghostGroup);
+        clearGroup(overlayGroup);
+        clearGroup(labelGroup);
+        clearGroup(topLabelGroup);
+
+        const g = state.geom;
+        const { A, B, C, D, O, V, E, S, M, P, Q, N, F, G, R, N0 } = g;
+        const isFig5a = state.preset === 'fig5a';
+        const showConstruct = state.step === 'bi' || state.step === 'bii' || state.preset === 'top';
+
+        // Base square ABCD
+        const baseAlpha = showConstruct ? 0.55 : 0.72;
+        addPolygon(modelGroup, [A, B, C, D], 0xe2e8f0, baseAlpha, 1, false);
+        addRod(modelGroup, A, B, 0.19, 0x1e293b);
+        addRod(modelGroup, B, C, 0.19, 0x1e293b);
+        addDashedLine(modelGroup, C, D, 0x64748b, 0.85, 0.5, 0.85);
+        addDashedLine(modelGroup, D, A, 0x64748b, 0.85, 0.5, 0.85);
+
+        if (isFig5a) {
+          // ORIGINAL PYRAMID VABCD (Figure 5a)
+          topGroup.visible = false;
+          ghostGroup.visible = false;
+
+          addPolygon(modelGroup, [V, A, B], 0x93c5fd, 0.28, 2);
+          addPolygon(modelGroup, [V, B, C], 0xbfdbfe, 0.22, 2);
+          addPolygon(modelGroup, [V, C, D], 0xcbd5e1, 0.18, 2);
+          addPolygon(modelGroup, [V, D, A], 0xcbd5e1, 0.16, 2);
+
+          addRod(modelGroup, V, A, 0.2, 0x1e293b);
+          addRod(modelGroup, V, B, 0.2, 0x1e293b);
+          addRod(modelGroup, V, C, 0.2, 0x1e293b);
+          addDashedLine(modelGroup, V, D, 0x64748b, 0.85, 0.5, 0.9);
+
+          // Highlight ∠VAB = 72°
+          const posVAB = addAngleArc(overlayGroup, A, B, V, 4.5, 0x2563eb, 0.24);
+          if (posVAB) {
+            addSpriteLabel(labelGroup, posVAB, '72°', { color: '#1d4ed8', border: '#93c5fd', scale: 2.15, italic: false });
+          }
+
+          // Vertical height axis VO (subtle dashed)
+          addDashedLine(overlayGroup, V, O, 0x64748b, 0.65, 0.45, 0.65);
+          addRightAngleMarker(overlayGroup, O, V, M, 1.5, 0x64748b);
+          addPointDot(overlayGroup, O, 0x64748b, 0.32);
+          addSpriteLabel(labelGroup, O, 'O', { color: '#475569', scale: 1.9, offset: [0, -0.2, -1.6] });
+
+          // Base side length pill
+          addSpriteLabel(labelGroup, M, '20 cm', { color: '#334155', scale: 2.0, italic: false, offset: [0, 0.2, 2.5] });
+          addPointDot(modelGroup, V, 0x0f172a, 0.45);
+          addSpriteLabel(labelGroup, V, 'V', { offset: [0, 2.2, 0] });
+        } else {
+          // REMAINING GEOMETRIC MODEL (Lower block after cutting VPBCQ)
+          topGroup.visible = true;
+          ghostGroup.visible = true;
+
+          const bodyOpacity = showConstruct ? 0.24 : 0.44;
+          const cutOpacity = state.step === 'a' ? 0.28 : 0.54;
+
+          // Lower block faces
+          addPolygon(modelGroup, [A, B, P], 0x93c5fd, state.step === 'a' ? 0.48 : 0.28, 3);
+          addPolygon(modelGroup, [A, D, Q, P], 0xcbd5e1, bodyOpacity, 2);
+          addPolygon(modelGroup, [D, C, Q], 0xdbeafe, bodyOpacity * 0.85, 2);
+
+          // Cut section face PBCQ (amber trapezium)
+          addPolygon(modelGroup, [P, B, C, Q], 0xf59e0b, cutOpacity, 4);
+
+          // Lower model solid edges
+          addRod(modelGroup, A, P, 0.2, 0x1e293b);
+          addRod(modelGroup, P, B, 0.22, state.step === 'bii' ? 0xe11d48 : 0x0f172a, 1.0, 12);
+          addRod(modelGroup, P, Q, 0.22, 0xb45309, 1.0, 12);
+          addRod(modelGroup, Q, C, 0.2, 0x0f172a, 1.0, 12);
+          addDashedLine(modelGroup, D, Q, 0x64748b, 0.75, 0.45, 0.85);
+
+          // Subtle ghost wireframe of original upper pyramid left in place when lifted
+          addDashedLine(ghostGroup, V, P, 0x94a3b8, 0.7, 0.5, 0.55);
+          addDashedLine(ghostGroup, V, Q, 0x94a3b8, 0.7, 0.5, 0.55);
+          addDashedLine(ghostGroup, V, B, 0x94a3b8, 0.7, 0.5, 0.55);
+          addDashedLine(ghostGroup, V, C, 0x94a3b8, 0.7, 0.5, 0.55);
+
+          // REMOVED PYRAMID VPBCQ (animates upward & along cut normal)
+          const topOpacity = 0.22 + 0.14 * state.cutProgress;
+          addPolygon(topGroup, [V, P, B], 0xfde68a, topOpacity, 3);
+          addPolygon(topGroup, [V, B, C], 0xfcd34d, topOpacity * 0.9, 3);
+          addPolygon(topGroup, [V, C, Q], 0xfef3c7, topOpacity * 0.85, 3);
+          addPolygon(topGroup, [V, Q, P], 0xfef3c7, topOpacity * 0.8, 3);
+          addPolygon(topGroup, [P, B, C, Q], 0xf59e0b, state.cutProgress > 0.05 ? 0.34 : 0.04, 2);
+
+          addRod(topGroup, V, P, 0.13, 0x92400e, 0.82, 9);
+          addRod(topGroup, V, Q, 0.13, 0x92400e, 0.82, 9);
+          addRod(topGroup, V, B, 0.13, 0x92400e, 0.82, 9);
+          addRod(topGroup, V, C, 0.13, 0x92400e, 0.82, 9);
+          addRod(topGroup, P, B, 0.14, 0xb45309, 0.9, 9);
+          addRod(topGroup, P, Q, 0.14, 0xb45309, 0.9, 9);
+          addRod(topGroup, Q, C, 0.14, 0xb45309, 0.9, 9);
+          addRod(topGroup, B, C, 0.14, 0xb45309, 0.9, 9);
+          addPointDot(topGroup, V, 0x78350f, 0.44);
+          addSpriteLabel(topLabelGroup, V, 'V', { color: '#78350f', border: '#fcd34d', offset: [0, 2.2, 0] });
+
+          // P & Q vertices on lower model
+          addPointDot(modelGroup, P, 0x2563eb, 0.48);
+          addPointDot(modelGroup, Q, 0x475569, 0.44);
+          addSpriteLabel(labelGroup, P, 'P', { color: '#1d4ed8', border: '#93c5fd', offset: [-2.1, 0.8, 1.0] });
+          addSpriteLabel(labelGroup, Q, 'Q', { color: '#334155', offset: [-2.0, 0.8, -1.2] });
+
+          // ===================================================================
+          // STEP-SPECIFIC HIGHLIGHT CONSTRUCTIONS
+          // ===================================================================
+          if (state.step === 'a') {
+            addPolygon(overlayGroup, [P, A, B], 0x3b82f6, 0.36, 6);
+            addRod(overlayGroup, A, P, 0.28, 0x2563eb, 1.0, 13);
+            addRod(overlayGroup, P, B, 0.26, 0x2563eb, 1.0, 13);
+            addRod(overlayGroup, A, B, 0.26, 0x1d4ed8, 1.0, 13);
+
+            const l72 = addAngleArc(overlayGroup, A, B, P, 4.2, 0x1d4ed8, 0.28);
+            const l60 = addAngleArc(overlayGroup, B, A, P, 4.6, 0xd97706, 0.28);
+            const l48 = addAngleArc(overlayGroup, P, A, B, 4.4, 0x059669, 0.26);
+
+            if (l72) addSpriteLabel(labelGroup, l72, '72°', { color: '#1d4ed8', border: '#93c5fd', scale: 2.1, italic: false });
+            if (l60) addSpriteLabel(labelGroup, l60, `${g.pbaDeg.toFixed(0)}°`, { color: '#b45309', border: '#fcd34d', scale: 2.1, italic: false });
+            if (l48) addSpriteLabel(labelGroup, l48, `${g.apbDeg.toFixed(0)}°`, { color: '#047857', border: '#6ee7b7', scale: 2.1, italic: false });
+
+            const midAP = { x: (A.x + P.x) / 2, y: (A.y + P.y) / 2, z: (A.z + P.z) / 2 };
+            addSpriteLabel(labelGroup, midAP, `AP ≈ ${g.AP.toFixed(1)} cm`, { color: '#1d4ed8', border: '#60a5fa', scale: 2.15, italic: false, offset: [-3.8, 0.2, 1.0] });
+            addSpriteLabel(labelGroup, M, '20 cm', { color: '#334155', scale: 2.0, italic: false, offset: [0, 0.1, 2.3] });
+          }
+
+          if (state.step === 'bi' && state.methodBi === 1) {
+            // Method 1: Vertical projection N, rectangle NGBF, right triangle △PNF
+            addDashedLine(overlayGroup, A, C, 0x94a3b8, 0.65, 0.45, 0.65);
+            addPolygon(overlayGroup, [N, G, B, F], 0x10b981, 0.18, 2);
+            addDashedLine(overlayGroup, N, G, 0x059669, 0.6, 0.35, 0.9);
+            addRod(overlayGroup, G, B, 0.14, 0x059669, 0.85, 11);
+            addRod(overlayGroup, B, F, 0.14, 0x059669, 0.85, 11);
+
+            addPolygon(overlayGroup, [P, N, F], 0x10b981, 0.4, 7);
+            addRod(overlayGroup, P, N, 0.26, 0x059669, 1.0, 14);
+            addRod(overlayGroup, N, F, 0.26, 0x059669, 1.0, 14);
+            addRod(overlayGroup, P, F, 0.26, 0x047857, 1.0, 14);
+
+            addRightAngleMarker(overlayGroup, N, P, F, 1.8, 0x065f46);
+            addRightAngleMarker(overlayGroup, F, N, B, 1.5, 0x065f46);
+            addRightAngleMarker(overlayGroup, F, P, B, 1.5, 0x065f46);
+
+            const lAlpha = addAngleArc(overlayGroup, F, N, P, 4.3, 0x059669, 0.34);
+            if (lAlpha) addSpriteLabel(labelGroup, lAlpha, `α ≈ ${g.alphaDeg.toFixed(1)}°`, { color: '#065f46', border: '#34d399', scale: 2.25, italic: false });
+
+            addPointDot(overlayGroup, N, 0x059669, 0.44);
+            addPointDot(overlayGroup, F, 0x059669, 0.44);
+            addPointDot(overlayGroup, G, 0x059669, 0.34);
+            addSpriteLabel(labelGroup, N, 'N', { color: '#065f46', border: '#6ee7b7', offset: [-1.4, -0.2, 0.2] });
+            addSpriteLabel(labelGroup, F, 'F', { color: '#065f46', border: '#6ee7b7', offset: [2.0, 0.2, -0.5] });
+            addSpriteLabel(labelGroup, G, 'G', { color: '#065f46', border: '#a7f3d0', scale: 2.0, offset: [0, -0.2, 2.0] });
+          }
+
+          if (state.step === 'bi' && state.methodBi === 2) {
+            // Method 2: Symmetry cross-section △RES
+            addPolygon(overlayGroup, [R, E, S], 0x6366f1, 0.38, 7);
+            addRod(overlayGroup, R, E, 0.26, 0x4f46e5, 1.0, 14);
+            addRod(overlayGroup, R, S, 0.26, 0x059669, 1.0, 14);
+            addRod(overlayGroup, E, S, 0.26, 0x4f46e5, 1.0, 14);
+
+            addDashedLine(overlayGroup, R, N0, 0x64748b, 0.65, 0.4, 0.85);
+            addRightAngleMarker(overlayGroup, N0, R, S, 1.6, 0x334155);
+            addRightAngleMarker(overlayGroup, S, E, C, 1.5, 0x334155);
+            addRightAngleMarker(overlayGroup, S, R, C, 1.5, 0x334155);
+
+            const lAlpha = addAngleArc(overlayGroup, S, E, R, 4.8, 0x059669, 0.34);
+            const lRES = addAngleArc(overlayGroup, E, S, R, 4.2, 0x4f46e5, 0.26);
+            if (lAlpha) addSpriteLabel(labelGroup, lAlpha, `α ≈ ${g.alphaDeg.toFixed(1)}°`, { color: '#065f46', border: '#34d399', scale: 2.25, italic: false });
+            if (lRES) addSpriteLabel(labelGroup, lRES, '71.0°', { color: '#3730a3', border: '#a5b4fc', scale: 2.0, italic: false });
+
+            addPointDot(overlayGroup, R, 0x4f46e5, 0.46);
+            addPointDot(overlayGroup, E, 0x4f46e5, 0.42);
+            addPointDot(overlayGroup, S, 0x059669, 0.46);
+            addSpriteLabel(labelGroup, R, 'R', { color: '#3730a3', border: '#a5b4fc', offset: [-1.8, 1.0, 0] });
+            addSpriteLabel(labelGroup, E, 'E', { color: '#3730a3', border: '#a5b4fc', offset: [-2.0, 0.2, 0] });
+            addSpriteLabel(labelGroup, S, 'S', { color: '#065f46', border: '#6ee7b7', offset: [2.1, 0.2, 0] });
+          }
+
+          if (state.step === 'bii') {
+            // Part (b)(ii): Side-by-side 3D comparison of △PNF (α) and △PNB (β)
+            addPolygon(overlayGroup, [N, F, B], 0xf59e0b, 0.28, 3);
+            addPolygon(overlayGroup, [P, N, F], 0x10b981, 0.36, 6);
+            addPolygon(overlayGroup, [P, N, B], 0xf43f5e, 0.32, 7);
+
+            addRod(overlayGroup, P, N, 0.28, 0x0f172a, 1.0, 15);
+            addRod(overlayGroup, N, F, 0.25, 0x059669, 1.0, 14);
+            addRod(overlayGroup, P, F, 0.24, 0x059669, 1.0, 14);
+            addRod(overlayGroup, N, B, 0.26, 0xe11d48, 1.0, 14);
+            addRod(overlayGroup, P, B, 0.28, 0xe11d48, 1.0, 15);
+            addRod(overlayGroup, F, B, 0.24, 0xd97706, 1.0, 13);
+
+            addRightAngleMarker(overlayGroup, N, P, F, 1.7, 0x065f46);
+            addRightAngleMarker(overlayGroup, F, N, B, 1.5, 0xb45309);
+
+            const lAlpha = addAngleArc(overlayGroup, F, N, P, 4.1, 0x059669, 0.34);
+            const lBeta = addAngleArc(overlayGroup, B, N, P, 4.8, 0xe11d48, 0.32);
+            if (lAlpha) addSpriteLabel(labelGroup, lAlpha, `α ≈ ${g.alphaDeg.toFixed(1)}°`, { color: '#065f46', border: '#34d399', scale: 2.15, italic: false });
+            if (lBeta) addSpriteLabel(labelGroup, lBeta, `β ≈ ${g.betaDeg.toFixed(1)}°`, { color: '#9f1239', border: '#fda4af', scale: 2.15, italic: false, offset: [0.8, 0, 1.2] });
+
+            addPointDot(overlayGroup, N, 0x0f172a, 0.46);
+            addPointDot(overlayGroup, F, 0x059669, 0.44);
+            addSpriteLabel(labelGroup, N, 'N', { color: '#0f172a', offset: [-1.5, -0.2, 0] });
+            addSpriteLabel(labelGroup, F, 'F', { color: '#065f46', border: '#6ee7b7', offset: [2.1, 0.2, -0.4] });
+          }
+
+          if (state.preset === 'top' && state.step === 'overview') {
+            addDashedLine(overlayGroup, A, C, 0x64748b, 0.8, 0.4, 0.7);
+            addDashedLine(overlayGroup, B, D, 0x64748b, 0.8, 0.4, 0.7);
+            addPointDot(overlayGroup, N, 0x059669, 0.44);
+            addPointDot(overlayGroup, F, 0x059669, 0.42);
+            addDashedLine(overlayGroup, N, F, 0x059669, 0.7, 0.35, 0.9);
+            addDashedLine(overlayGroup, N, B, 0xe11d48, 0.7, 0.35, 0.9);
+            addSpriteLabel(labelGroup, N, 'N', { color: '#065f46', offset: [-1.5, 0.5, 0] });
+            addSpriteLabel(labelGroup, F, 'F', { color: '#065f46', offset: [1.8, 0.5, 0] });
+          }
+        }
+
+        // Base corner dots & labels (always visible)
+        addPointDot(modelGroup, A, 0x0f172a, 0.42);
+        addPointDot(modelGroup, B, 0x0f172a, 0.42);
+        addPointDot(modelGroup, C, 0x0f172a, 0.42);
+        addPointDot(modelGroup, D, 0x475569, 0.4);
+
+        addSpriteLabel(labelGroup, A, 'A', { offset: [-2.0, -0.3, 1.8] });
+        addSpriteLabel(labelGroup, B, 'B', { offset: [2.0, -0.3, 1.8] });
+        addSpriteLabel(labelGroup, C, 'C', { offset: [2.0, -0.3, -1.8] });
+        addSpriteLabel(labelGroup, D, 'D', { color: '#475569', offset: [-2.0, -0.3, -1.8] });
+
+        applyCutTransform();
+      }
+
+      /**
+       * Smoothly separates the cut-off pyramid VPBCQ along a lift blend aligned
+       * with the outward normal of face PBCQ (0.854, 0.521, 0) + upward lift.
+       */
+      function applyCutTransform() {
+        if (!topGroup) return;
+        const s = state.cutProgress;
+        const ease = s < 0.5 ? 2 * s * s : 1 - Math.pow(-2 * s + 2, 2) / 2;
+        topGroup.position.set(5.5 * ease, 9.8 * ease, 0);
+      }
+
+      // =========================================================================
+      // 7. SYNCHRONIZED 2D SVG GEOMETRIC DIAGRAMS
+      // =========================================================================
+      function drawSvgOverview(g) {
+        const w = 440, h = 215;
+        const sc = 4.6;
+        const ox = 155, oy = 178;
+        const vx = ox, vy = oy - g.V.y * sc;
+        const ex = ox - HALF * sc, ey = oy;
+        const sx = ox + HALF * sc, sy = oy;
+        const rx = ox + g.R.x * sc, ry = oy - g.R.y * sc;
+
+        return `
+          <svg viewBox="0 0 ${w} ${h}" class="w-full max-w-[440px] h-auto" role="img" aria-label="Cross-section overview">
+            <rect x="0" y="0" width="${w}" height="${h}" fill="#ffffff"/>
+            <polygon points="${ex},${ey} ${sx},${sy} ${vx},${vy}" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 3"/>
+            <polygon points="${ex},${ey} ${sx},${sy} ${rx},${ry}" fill="rgba(245,158,11,0.18)" stroke="#d97706" stroke-width="2"/>
+            <line x1="${vx}" y1="${vy}" x2="${ox}" y2="${oy}" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3"/>
+            <line x1="${rx}" y1="${ry}" x2="${rx}" y2="${oy}" stroke="#059669" stroke-width="1.8" stroke-dasharray="4 2"/>
+            <path d="M ${ox},${oy - 9} L ${ox + 9},${oy - 9} L ${ox + 9},${oy}" fill="none" stroke="#475569" stroke-width="1.3"/>
+            <path d="M ${rx},${oy - 8} L ${rx + 8},${oy - 8} L ${rx + 8},${oy}" fill="none" stroke="#059669" stroke-width="1.3"/>
+            <path d="M ${sx - 24},${sy} A 24 24 0 0 1 ${sx - 12.6},${sy - 20.5}" fill="rgba(5,150,105,0.22)" stroke="#059669" stroke-width="1.8"/>
+            <text x="${sx - 56}" y="${sy - 9}" font-size="11" font-weight="700" fill="#047857">α ≈ ${g.alphaDeg.toFixed(1)}°</text>
+            <circle cx="${vx}" cy="${vy}" r="3.5" fill="#0f172a"/>
+            <circle cx="${ex}" cy="${ey}" r="3.5" fill="#0f172a"/>
+            <circle cx="${sx}" cy="${sy}" r="3.5" fill="#0f172a"/>
+            <circle cx="${rx}" cy="${ry}" r="4" fill="#d97706"/>
+            <text x="${vx}" y="${vy - 10}" text-anchor="middle" font-size="12" font-weight="700" font-style="italic" fill="#0f172a">V</text>
+            <text x="${ex - 12}" y="${ey + 4}" font-size="12" font-weight="700" font-style="italic" fill="#0f172a">E</text>
+            <text x="${sx + 6}" y="${sy + 4}" font-size="12" font-weight="700" font-style="italic" fill="#0f172a">S</text>
+            <text x="${rx - 14}" y="${ry - 6}" font-size="12" font-weight="700" font-style="italic" fill="#b45309">R</text>
+            <text x="${ox}" y="${oy + 16}" text-anchor="middle" font-size="11" fill="#475569">ES = 20 cm</text>
+            <rect x="260" y="24" width="166" height="156" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+            <text x="274" y="47" font-size="11" font-weight="700" fill="#334155">Live Geometry Check</text>
+            <text x="274" y="72" font-size="11.5" fill="#1e293b">VA = 32.36 cm</text>
+            <text x="274" y="92" font-size="11.5" fill="#1e293b">VO = 29.11 cm</text>
+            <text x="274" y="112" font-size="11.5" fill="#1d4ed8" font-weight="600">AP = ${g.AP.toFixed(2)} cm</text>
+            <text x="274" y="132" font-size="11.5" fill="#047857" font-weight="600">PN = ${g.PN.toFixed(2)} cm</text>
+            <text x="274" y="152" font-size="11.5" fill="#b45309" font-weight="600">RS = ${g.RS.toFixed(2)} cm</text>
+            <text x="274" y="170" font-size="10.5" fill="#64748b">∠PBA = ${g.pbaDeg.toFixed(1)}°</text>
+          </svg>
+        `;
+      }
+
+      function drawSvgPartA(g) {
+        const w = 420, h = 250;
+        const sc = 6.2;
+        const ax = 148, ay = 222;
+        const bx = ax + SIDE * sc, by = ay;
+        const vx = ax + HALF * sc, vy = ay - SLANT_VM * sc;
+        const px = ax + (vx - ax) * g.t;
+        const py = ay + (vy - ay) * g.t;
+        const uxP = (bx - px) / Math.hypot(bx - px, by - py);
+        const uyP = (by - py) / Math.hypot(bx - px, by - py);
+        const uxA = (ax - px) / Math.hypot(ax - px, ay - py);
+        const uyA = (ay - py) / Math.hypot(ax - px, ay - py);
+        const rA = 24, rB = 26, rP = 22;
+
+        return `
+          <svg viewBox="0 0 ${w} ${h}" class="w-full max-w-[420px] h-auto" role="img" aria-label="Triangle VAB and PAB">
+            <polygon points="${ax},${ay} ${bx},${by} ${vx},${vy}" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 3"/>
+            <polygon points="${ax},${ay} ${bx},${by} ${px},${py}" fill="rgba(59,130,246,0.18)" stroke="#2563eb" stroke-width="2.4"/>
+            <path d="M ${ax + rA},${ay} A ${rA} ${rA} 0 0 0 ${ax + rA * Math.cos(ANGLE_VAB)},${ay - rA * Math.sin(ANGLE_VAB)}" fill="rgba(37,99,235,0.22)" stroke="#1d4ed8" stroke-width="1.8"/>
+            <path d="M ${bx - rB},${by} A ${rB} ${rB} 0 0 1 ${bx - rB * Math.cos(g.pbaDeg * DEG)},${by - rB * Math.sin(g.pbaDeg * DEG)}" fill="rgba(217,119,6,0.22)" stroke="#d97706" stroke-width="1.8"/>
+            <path d="M ${px + rP * uxA},${py + rP * uyA} A ${rP} ${rP} 0 0 0 ${px + rP * uxP},${py + rP * uyP}" fill="rgba(5,150,105,0.22)" stroke="#059669" stroke-width="1.8"/>
+            <text x="${ax + 29}" y="${ay - 12}" font-size="11.5" font-weight="700" fill="#1d4ed8">72°</text>
+            <text x="${bx - 52}" y="${by - 12}" font-size="11.5" font-weight="700" fill="#b45309">${g.pbaDeg.toFixed(0)}°</text>
+            <text x="${px + 10}" y="${py + 35}" font-size="11.5" font-weight="700" fill="#047857">${g.apbDeg.toFixed(0)}°</text>
+            <circle cx="${vx}" cy="${vy}" r="3.5" fill="#475569"/>
+            <circle cx="${ax}" cy="${ay}" r="4" fill="#0f172a"/>
+            <circle cx="${bx}" cy="${by}" r="4" fill="#0f172a"/>
+            <circle cx="${px}" cy="${py}" r="4.5" fill="#2563eb"/>
+            <text x="${vx}" y="${vy - 10}" text-anchor="middle" font-size="13" font-weight="700" font-style="italic" fill="#334155">V</text>
+            <text x="${ax - 15}" y="${ay + 5}" font-size="13" font-weight="700" font-style="italic" fill="#0f172a">A</text>
+            <text x="${bx + 7}" y="${by + 5}" font-size="13" font-weight="700" font-style="italic" fill="#0f172a">B</text>
+            <text x="${px - 17}" y="${py + 2}" font-size="13" font-weight="700" font-style="italic" fill="#1d4ed8">P</text>
+            <text x="${(ax + bx) / 2}" y="${ay + 19}" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">AB = 20 cm</text>
+            <text x="${(ax + px) / 2 - 44}" y="${(ay + py) / 2 - 4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">AP ≈ ${g.AP.toFixed(2)} cm</text>
+          </svg>
+        `;
+      }
+
+      function drawSvgPartBiMethod1(g) {
+        const w = 450, h = 215;
+        const bx = 26, by = 32, bs = 7.4;
+        const A = [bx, by + 20 * bs], B = [bx + 20 * bs, by + 20 * bs];
+        const C = [bx + 20 * bs, by], D = [bx, by];
+        const N = [bx + (g.N.x + 10) * bs, by + (g.N.z + 10) * bs];
+        const F = [bx + 20 * bs, N[1]], G = [N[0], by + 20 * bs];
+        const tNx = 248, tNy = 180, tsc = 6.2;
+        const tFx = tNx + g.NF * tsc, tFy = tNy;
+        const tPx = tNx, tPy = tNy - g.PN * tsc;
+
+        return `
+          <svg viewBox="0 0 ${w} ${h}" class="w-full max-w-[450px] h-auto" role="img" aria-label="Base plan and right triangle PNF">
+            <text x="${bx + 74}" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">Base Plan (ABCD)</text>
+            <rect x="${bx}" y="${by}" width="${20 * bs}" height="${20 * bs}" fill="#f8fafc" stroke="#1e293b" stroke-width="2"/>
+            <line x1="${A[0]}" y1="${A[1]}" x2="${C[0]}" y2="${C[1]}" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4 3"/>
+            <rect x="${N[0]}" y="${N[1]}" width="${F[0] - N[0]}" height="${G[1] - N[1]}" fill="rgba(16,185,129,0.16)" stroke="#059669" stroke-width="1.6"/>
+            <line x1="${N[0]}" y1="${N[1]}" x2="${F[0]}" y2="${F[1]}" stroke="#059669" stroke-width="2.4"/>
+            <path d="M ${F[0] - 8},${F[1]} L ${F[0] - 8},${F[1] + 8} L ${F[0]},${F[1] + 8}" fill="none" stroke="#065f46" stroke-width="1.3"/>
+            <circle cx="${N[0]}" cy="${N[1]}" r="3.8" fill="#059669"/>
+            <circle cx="${F[0]}" cy="${F[1]}" r="3.8" fill="#059669"/>
+            <circle cx="${G[0]}" cy="${G[1]}" r="3.2" fill="#059669"/>
+            <text x="${A[0] - 11}" y="${A[1] + 12}" font-size="11" font-weight="700" font-style="italic" fill="#0f172a">A</text>
+            <text x="${B[0] + 4}" y="${B[1] + 12}" font-size="11" font-weight="700" font-style="italic" fill="#0f172a">B</text>
+            <text x="${C[0] + 4}" y="${C[1] + 4}" font-size="11" font-weight="700" font-style="italic" fill="#0f172a">C</text>
+            <text x="${D[0] - 12}" y="${D[1] + 4}" font-size="11" font-weight="700" font-style="italic" fill="#0f172a">D</text>
+            <text x="${N[0] - 12}" y="${N[1] - 5}" font-size="11" font-weight="700" font-style="italic" fill="#065f46">N</text>
+            <text x="${F[0] + 5}" y="${F[1] + 4}" font-size="11" font-weight="700" font-style="italic" fill="#065f46">F</text>
+            <text x="${G[0] - 4}" y="${G[1] + 13}" font-size="11" font-weight="700" font-style="italic" fill="#065f46">G</text>
+            <text x="${(N[0] + F[0]) / 2}" y="${N[1] - 6}" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">${g.NF.toFixed(1)}</text>
+            <text x="${(A[0] + G[0]) / 2}" y="${A[1] + 14}" text-anchor="middle" font-size="9.5" fill="#475569">10t</text>
+            <text x="${(G[0] + B[0]) / 2}" y="${B[1] + 14}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#047857">GB=${g.NF.toFixed(1)}</text>
+
+            <text x="330" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">Right Triangle △PNF</text>
+            <polygon points="${tNx},${tNy} ${tFx},${tFy} ${tPx},${tPy}" fill="rgba(16,185,129,0.2)" stroke="#059669" stroke-width="2.2"/>
+            <path d="M ${tNx},${tNy - 10} L ${tNx + 10},${tNy - 10} L ${tNx + 10},${tNy}" fill="none" stroke="#065f46" stroke-width="1.4"/>
+            <path d="M ${tFx - 22},${tFy} A 22 22 0 0 1 ${tFx - 22 * Math.cos(g.alphaRad)},${tFy - 22 * Math.sin(g.alphaRad)}" fill="rgba(5,150,105,0.28)" stroke="#047857" stroke-width="1.8"/>
+            <text x="${tFx - 54}" y="${tFy - 8}" font-size="10.5" font-weight="700" fill="#065f46">α ≈ ${g.alphaDeg.toFixed(1)}°</text>
+            <circle cx="${tPx}" cy="${tPy}" r="3.8" fill="#2563eb"/>
+            <circle cx="${tNx}" cy="${tNy}" r="3.8" fill="#059669"/>
+            <circle cx="${tFx}" cy="${tFy}" r="3.8" fill="#059669"/>
+            <text x="${tPx - 14}" y="${tPy + 2}" font-size="12" font-weight="700" font-style="italic" fill="#1d4ed8">P</text>
+            <text x="${tNx - 14}" y="${tNy + 5}" font-size="12" font-weight="700" font-style="italic" fill="#065f46">N</text>
+            <text x="${tFx + 6}" y="${tFy + 5}" font-size="12" font-weight="700" font-style="italic" fill="#065f46">F</text>
+            <text x="${tNx - 8}" y="${(tNy + tPy) / 2}" text-anchor="end" font-size="10.5" font-weight="600" fill="#065f46">${g.PN.toFixed(2)}</text>
+            <text x="${(tNx + tFx) / 2}" y="${tNy + 16}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#065f46">${g.NF.toFixed(2)} cm</text>
+            <text x="${(tPx + tFx) / 2 + 12}" y="${(tPy + tFy) / 2 - 4}" font-size="10.5" font-weight="600" fill="#047857">PF ≈ ${g.PF.toFixed(1)}</text>
+          </svg>
+        `;
+      }
+
+      function drawSvgPartBiMethod2(g) {
+        const w = 440, h = 230;
+        const sc = 8.0;
+        const ex = 115, ey = 192;
+        const sx = ex + SIDE * sc, sy = ey;
+        const rx = ex + (g.R.x + HALF) * sc, ry = ey - g.R.y * sc;
+        const resRad = g.angleRES * DEG;
+
+        return `
+          <svg viewBox="0 0 ${w} ${h}" class="w-full max-w-[440px] h-auto" role="img" aria-label="Midpoint triangle RES">
+            <polygon points="${ex},${ey} ${sx},${sy} ${rx},${ry}" fill="rgba(99,102,241,0.16)" stroke="#4f46e5" stroke-width="2.3"/>
+            <line x1="${rx}" y1="${ry}" x2="${sx}" y2="${sy}" stroke="#059669" stroke-width="2.5"/>
+            <line x1="${rx}" y1="${ry}" x2="${rx}" y2="${ey}" stroke="#64748b" stroke-width="1.3" stroke-dasharray="4 3"/>
+            <path d="M ${rx},${ey - 9} L ${rx + 9},${ey - 9} L ${rx + 9},${ey}" fill="none" stroke="#475569" stroke-width="1.2"/>
+            <path d="M ${ex + 22},${ey} A 22 22 0 0 0 ${ex + 22 * Math.cos(resRad)},${ey - 22 * Math.sin(resRad)}" fill="rgba(79,70,229,0.22)" stroke="#4f46e5" stroke-width="1.8"/>
+            <path d="M ${sx - 28},${sy} A 28 28 0 0 1 ${sx - 28 * Math.cos(g.alphaRad)},${sy - 28 * Math.sin(g.alphaRad)}" fill="rgba(5,150,105,0.25)" stroke="#059669" stroke-width="1.8"/>
+            <text x="${ex + 25}" y="${ey - 12}" font-size="11" font-weight="700" fill="#3730a3">71.0°</text>
+            <text x="${sx - 66}" y="${sy - 10}" font-size="11" font-weight="700" fill="#065f46">α ≈ ${g.alphaDeg.toFixed(1)}°</text>
+            <circle cx="${ex}" cy="${ey}" r="4" fill="#4f46e5"/>
+            <circle cx="${sx}" cy="${sy}" r="4" fill="#059669"/>
+            <circle cx="${rx}" cy="${ry}" r="4.5" fill="#4f46e5"/>
+            <text x="${ex - 15}" y="${ey + 4}" font-size="13" font-weight="700" font-style="italic" fill="#3730a3">E</text>
+            <text x="${sx + 7}" y="${sy + 4}" font-size="13" font-weight="700" font-style="italic" fill="#065f46">S</text>
+            <text x="${rx - 15}" y="${ry - 4}" font-size="13" font-weight="700" font-style="italic" fill="#3730a3">R</text>
+            <text x="${(ex + sx) / 2}" y="${ey + 19}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">ES = 20 cm</text>
+            <text x="${(ex + rx) / 2 - 42}" y="${(ey + ry) / 2}" font-size="11" font-weight="600" fill="#4f46e5">ER ≈ ${g.ER.toFixed(2)}</text>
+            <text x="${(rx + sx) / 2 + 10}" y="${(ry + sy) / 2 - 6}" font-size="11" font-weight="700" fill="#047857">RS ≈ ${g.RS.toFixed(2)}</text>
+          </svg>
+        `;
+      }
+
+      function drawSvgCompare(g) {
+        const w = 440, h = 225;
+        const p = state.compareProgress;
+        const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        const sc = 6.2;
+
+        const n1x = 42, n1y = 188;
+        const f1x = n1x + g.NF * sc, f1y = n1y;
+        const p1x = n1x, p1y = n1y - g.PN * sc;
+
+        const sepX = 212 * (1 - ease);
+        const n2x = n1x + sepX, n2y = n1y;
+        const b2x = n2x + g.NB * sc, b2y = n2y;
+        const p2x = n2x, p2y = n2y - g.PN * sc;
+
+        const lblTitle = state.lang === 'zh'
+          ? (ease > 0.85 ? '共用高 PN：NF < NB ⇒ α > β' : '分開檢視兩直角三角形')
+          : (ease > 0.85 ? 'Shared height PN: NF < NB ⇒ α > β' : 'Two right triangles with equal height PN');
+
+        const svg = `
+          <svg viewBox="0 0 ${w} ${h}" class="w-full max-w-[440px] h-auto" role="img" aria-label="Comparison of PNF and PNB">
+            <text x="${w / 2}" y="18" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">${lblTitle}</text>
+            <polygon points="${n1x},${n1y} ${f1x},${f1y} ${p1x},${p1y}" fill="rgba(16,185,129,0.22)" stroke="#059669" stroke-width="2.3"/>
+            <path d="M ${n1x},${n1y - 10} L ${n1x + 10},${n1y - 10} L ${n1x + 10},${n1y}" fill="none" stroke="#065f46" stroke-width="1.3"/>
+            <path d="M ${f1x - 24},${f1y} A 24 24 0 0 1 ${f1x - 24 * Math.cos(g.alphaRad)},${f1y - 24 * Math.sin(g.alphaRad)}" fill="rgba(5,150,105,0.34)" stroke="#047857" stroke-width="1.8"/>
+
+            <g opacity="${0.92}">
+              <polygon points="${n2x},${n2y} ${b2x},${b2y} ${p2x},${p2y}" fill="rgba(244,63,94,0.18)" stroke="#e11d48" stroke-width="2.3" stroke-dasharray="${ease > 0.2 ? '0' : 'none'}"/>
+              <path d="M ${n2x},${n2y - 10} L ${n2x + 10},${n2y - 10} L ${n2x + 10},${n2y}" fill="none" stroke="#9f1239" stroke-width="1.3"/>
+              <path d="M ${b2x - 28},${b2y} A 28 28 0 0 1 ${b2x - 28 * Math.cos(g.betaRad)},${b2y - 28 * Math.sin(g.betaRad)}" fill="rgba(225,29,72,0.3)" stroke="#be123c" stroke-width="1.8"/>
+              <text x="${b2x + 4}" y="${b2y + 4}" font-size="11.5" font-weight="700" font-style="italic" fill="#9f1239">B</text>
+              <text x="${(n2x + b2x) / 2 + (ease > 0.5 ? 20 : 0)}" y="${b2y + (ease > 0.5 ? 28 : 17)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#be123c">NB = ${g.NB.toFixed(2)}</text>
+              <text x="${b2x - 42}" y="${b2y - 34}" font-size="11" font-weight="700" fill="#be123c">β ≈ ${g.betaDeg.toFixed(1)}°</text>
+              <circle cx="${b2x}" cy="${b2y}" r="3.8" fill="#e11d48"/>
+              ${ease < 0.7 ? `<text x="${n2x - 13}" y="${n2y + 4}" font-size="11.5" font-weight="700" font-style="italic" fill="#9f1239">N</text><text x="${p2x - 13}" y="${p2y + 2}" font-size="11.5" font-weight="700" font-style="italic" fill="#9f1239">P</text>` : ''}
+            </g>
+
+            <text x="${f1x + (ease > 0.7 ? -4 : 5)}" y="${f1y + (ease > 0.7 ? 16 : 4)}" font-size="11.5" font-weight="700" font-style="italic" fill="#065f46">F</text>
+            <text x="${n1x - 13}" y="${n1y + 4}" font-size="11.5" font-weight="700" font-style="italic" fill="#065f46">N</text>
+            <text x="${p1x - 13}" y="${p1y + 2}" font-size="11.5" font-weight="700" font-style="italic" fill="#065f46">P</text>
+            <text x="${n1x - 6}" y="${(n1y + p1y) / 2}" text-anchor="end" font-size="10.5" font-weight="700" fill="#0f172a">PN=${g.PN.toFixed(1)}</text>
+            <text x="${(n1x + f1x) / 2}" y="${f1y + 17}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">NF = ${g.NF.toFixed(2)}</text>
+            <text x="${f1x - 36}" y="${f1y - 42}" font-size="11" font-weight="700" fill="#047857">α ≈ ${g.alphaDeg.toFixed(1)}°</text>
+            <circle cx="${p1x}" cy="${p1y}" r="3.8" fill="#0f172a"/>
+            <circle cx="${n1x}" cy="${n1y}" r="3.8" fill="#0f172a"/>
+            <circle cx="${f1x}" cy="${f1y}" r="3.8" fill="#059669"/>
+            ${ease > 0.85 ? `<rect x="242" y="54" width="180" height="72" rx="10" fill="#fff1f2" stroke="#fda4af"/>
+              <text x="332" y="78" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9f1239">BF = ${(g.BF).toFixed(2)} cm &gt; 0</text>
+              <text x="332" y="97" text-anchor="middle" font-size="11" fill="#881337">tan α &gt; tan β</text>
+              <text x="332" y="116" text-anchor="middle" font-size="12" font-weight="800" fill="#be123c">∴ α &gt; β</text>` : ''}
+          </svg>
+        `;
+        document.getElementById('svg-stage').innerHTML = svg;
+      }
+
+      function renderDiagramForStep() {
+        const t = I18N[state.lang];
+        const stage = document.getElementById('svg-stage');
+        const titleEl = document.getElementById('diagram-title');
+        const badgeEl = document.getElementById('diagram-badge');
+        const compareBox = document.getElementById('compare-controls');
+
+        compareBox.classList.add('hidden');
+        badgeEl.textContent = t.toScale;
+
+        if (state.step === 'overview') {
+          titleEl.innerHTML = t.diagramTitles.overview;
+          stage.innerHTML = drawSvgOverview(state.geom);
+        } else if (state.step === 'a') {
+          titleEl.innerHTML = t.diagramTitles.a;
+          stage.innerHTML = drawSvgPartA(state.geom);
+        } else if (state.step === 'bi') {
+          if (state.methodBi === 1) {
+            titleEl.innerHTML = t.diagramTitles.bi_1;
+            stage.innerHTML = drawSvgPartBiMethod1(state.geom);
+          } else {
+            titleEl.innerHTML = t.diagramTitles.bi_2;
+            stage.innerHTML = drawSvgPartBiMethod2(state.geom);
+          }
+        } else if (state.step === 'bii') {
+          titleEl.innerHTML = t.diagramTitles.bii;
+          badgeEl.textContent = t.interactiveOverlay;
+          compareBox.classList.remove('hidden');
+          drawSvgCompare(state.geom);
+        }
+        renderMathSafe(titleEl);
+      }
+
+      // =========================================================================
+      // 8. KATEX RENDERING & UI SYNCHRONIZATION
+      // =========================================================================
+      const KATEX_OPTS = {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false }
+        ],
+        throwOnError: false,
+        strict: false
+      };
+
+      function renderMathSafe(el) {
+        if (!el || typeof window.renderMathInElement !== 'function') return;
+        try {
+          window.renderMathInElement(el, KATEX_OPTS);
+        } catch (err) {
+          console.warn('KaTeX render warning:', err);
+        }
+      }
+
+      function renderAllMath() {
+        renderMathSafe(document.body);
+      }
+
+      function updatePresetChips() {
+        const t = I18N[state.lang];
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          const key = btn.dataset.preset;
+          btn.textContent = t.presets[key];
+          const active = key === state.preset;
+          btn.className = `preset-btn shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+            active
+              ? 'border-blue-600 bg-blue-600 text-white shadow-sm shadow-blue-600/25'
+              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+          }`;
+        });
+      }
+
+      function updateStepTabs() {
+        const t = I18N[state.lang];
+        document.querySelectorAll('.step-tab').forEach(btn => {
+          const key = btn.dataset.step;
+          btn.textContent = t.tabs[key];
+          const active = key === state.step;
+          btn.className = `step-tab rounded-xl px-2 py-2.5 text-xs font-bold transition sm:text-sm ${
+            active
+              ? 'bg-slate-900 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+          }`;
+        });
+
+        const idx = STEP_ORDER.indexOf(state.step);
+        document.getElementById('step-indicator').textContent = `${idx + 1} / ${STEP_ORDER.length}`;
+        document.getElementById('btn-prev-step').disabled = idx === 0;
+        document.getElementById('btn-next-step').disabled = idx === STEP_ORDER.length - 1;
+      }
+
+      function updateHudStageBadge() {
+        const t = I18N[state.lang];
+        const label = t.hudLabels[state.preset] || t.hudLabels.fig5b;
+        document.getElementById('hud-stage-badge').textContent = label;
+      }
+
+      function updateLiveReadout() {
+        const g = state.geom;
+        const isSandbox = Math.abs(state.pbaDeg - 60) > 0.1;
+        document.getElementById('hud-sandbox-badge').classList.toggle('hidden', !isSandbox);
+        document.getElementById('hud-sandbox-badge').textContent =
+          state.lang === 'zh' ? `探索 ${g.pbaDeg.toFixed(1)}°` : `Sandbox ${g.pbaDeg.toFixed(1)}°`;
+
+        document.getElementById('val-pba-deg').textContent = `${g.pbaDeg.toFixed(1)}°`;
+        document.getElementById('m-ap').textContent = `${g.AP.toFixed(1)} cm`;
+        document.getElementById('m-pn').textContent = `${g.PN.toFixed(1)} cm`;
+        document.getElementById('m-alpha').textContent = `${g.alphaDeg.toFixed(1)}°`;
+        document.getElementById('m-beta').textContent = `${g.betaDeg.toFixed(1)}°`;
+
+        const hud = document.getElementById('hud-live-readout');
+        hud.innerHTML = `<div>$AP \\approx \\mathbf{${g.AP.toFixed(1)}}\\text{ cm}$</div><div>$\\alpha \\approx \\mathbf{${g.alphaDeg.toFixed(1)}^\\circ},\\;\\beta \\approx \\mathbf{${g.betaDeg.toFixed(1)}^\\circ}$</div>`;
+        renderMathSafe(hud);
+      }
+
+      function renderStepContent() {
+        const t = I18N[state.lang];
+        const area = document.getElementById('step-dynamic-area');
+        area.classList.remove('step-card');
+        void area.offsetWidth;
+        area.classList.add('step-card');
+
+        let noticeHtml = '';
+        if (Math.abs(state.pbaDeg - 60) > 0.1 && state.step !== 'overview') {
+          noticeHtml = `
+            <div class="mb-3 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-medium text-violet-800">
+              ${t.sandboxNotice.replace('{pba}', state.pbaDeg.toFixed(1))}
+            </div>
+          `;
+        }
+
+        if (state.step === 'bi') {
+          const m1Active = state.methodBi === 1;
+          area.innerHTML = `
+            ${noticeHtml}
+            <div class="mb-4 flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1">
+              <button type="button" id="btn-method-1" class="flex-1 rounded-lg px-3 py-2 text-xs font-bold transition ${
+                m1Active ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              }">${t.method1Btn}</button>
+              <button type="button" id="btn-method-2" class="flex-1 rounded-lg px-3 py-2 text-xs font-bold transition ${
+                !m1Active ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              }">${t.method2Btn}</button>
+            </div>
+            ${m1Active ? t.steps.bi_1 : t.steps.bi_2}
+          `;
+          document.getElementById('btn-method-1').addEventListener('click', () => {
+            state.methodBi = 1;
+            renderStepContent();
+            renderDiagramForStep();
+            rebuildScene();
+          });
+          document.getElementById('btn-method-2').addEventListener('click', () => {
+            state.methodBi = 2;
+            renderStepContent();
+            renderDiagramForStep();
+            rebuildScene();
+          });
+        } else {
+          area.innerHTML = noticeHtml + t.steps[state.step];
+        }
+
+        renderMathSafe(area);
+      }
+
+      function updateAllUI() {
+        const t = I18N[state.lang];
+        const isZh = state.lang === 'zh';
+
+        document.documentElement.lang = isZh ? 'zh-Hant' : 'en';
+        const pillEn = document.getElementById('lang-pill-en');
+        const pillZh = document.getElementById('lang-pill-zh');
+        pillEn.className = `rounded-full px-3 py-1.5 transition-all ${!isZh ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600'}`;
+        pillZh.className = `rounded-full px-3 py-1.5 transition-all ${isZh ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600'}`;
+
+        document.getElementById('ui-title').innerHTML = t.title;
+        document.getElementById('ui-subtitle').textContent = t.subtitle;
+        document.getElementById('ui-problem-heading').textContent = t.problemHeading;
+        document.getElementById('toggle-problem-btn').textContent = state.problemOpen ? t.hideDetails : t.showDetails;
+        document.getElementById('ui-problem-text').innerHTML = t.problemText;
+        document.getElementById('ui-part-a-prompt').innerHTML = t.partAPrompt;
+        document.getElementById('ui-marks-a').textContent = t.marksA;
+        document.getElementById('ui-part-b-prompt').innerHTML = t.partBPrompt;
+        document.getElementById('ui-marks-b').textContent = t.marksB;
+        document.getElementById('lbl-reset-cam').textContent = t.resetView;
+
+        document.getElementById('lbl-cut-slider').innerHTML = t.cutSliderLabel;
+        document.getElementById('lbl-prev').textContent = t.prev;
+        document.getElementById('lbl-next').textContent = t.next;
+        document.getElementById('orbit-hint').textContent = useFallback2D
+          ? `${t.orbitHint} · ${isZh ? '軟體 3D' : 'Software 3D'}`
+          : t.orbitHint;
+        document.getElementById('lbl-explore').textContent = t.exploreTag;
+        document.getElementById('lbl-explore-sub').innerHTML = t.exploreSub;
+        document.getElementById('leg-pab').innerHTML = t.legPAB;
+        document.getElementById('leg-plane').innerHTML = t.legPlane;
+        document.getElementById('leg-alpha').innerHTML = t.legAlpha;
+        document.getElementById('leg-beta').innerHTML = t.legBeta;
+        document.getElementById('ui-summary-heading').textContent = t.summaryHeading;
+        document.getElementById('sum-a-note').textContent = t.sigFig;
+        document.getElementById('sum-bi-note').textContent = t.sigFig;
+        document.getElementById('ui-footer').innerHTML = t.footer;
+        document.getElementById('lbl-compare-slider').innerHTML = t.compareSlider;
+        document.getElementById('btn-play-compare').textContent =
+          state.compareProgress > 0.5 ? t.compareBtnReset : t.compareBtnPlay;
+
+        updateCutButtonLabel();
+        updatePresetChips();
+        updateStepTabs();
+        updateHudStageBadge();
+        updateLiveReadout();
+        renderStepContent();
+        renderDiagramForStep();
+
+        renderMathSafe(document.querySelector('header'));
+        renderMathSafe(document.getElementById('problem-body'));
+        renderMathSafe(document.getElementById('legend-bar'));
+        renderMathSafe(document.getElementById('lbl-cut-slider'));
+        renderMathSafe(document.getElementById('lbl-explore-sub'));
+        renderMathSafe(document.getElementById('lbl-compare-slider'));
+        renderMathSafe(document.querySelector('footer'));
+        renderMathSafe(document.querySelector('section.bg-gradient-to-br'));
+      }
+
+      function updateCutButtonLabel() {
+        const t = I18N[state.lang];
+        const lifted = state.cutProgress > 0.5;
+        document.getElementById('lbl-cut-btn').textContent = lifted ? t.cutBtnRestore : t.cutBtnPlay;
+        document.getElementById('cut-icon-play').classList.toggle('hidden', lifted);
+        document.getElementById('cut-icon-reset').classList.toggle('hidden', !lifted);
+      }
+
+      function switchStep(stepKey) {
+        state.step = stepKey;
+        const stepPresetMap = {
+          overview: 'fig5b',
+          a: 'parta',
+          bi: 'partbi',
+          bii: 'partbii'
+        };
+        goToPreset(stepPresetMap[stepKey] || 'fig5b');
+        updateStepTabs();
+        renderStepContent();
+        renderDiagramForStep();
+        rebuildScene();
+      }
+
+      // =========================================================================
+      // 9. EVENT BINDINGS
+      // =========================================================================
+      function bindEvents() {
+        document.getElementById('lang-toggle-btn').addEventListener('click', () => {
+          state.lang = state.lang === 'en' ? 'zh' : 'en';
+          updateAllUI();
+        });
+
+        document.getElementById('toggle-problem-btn').addEventListener('click', () => {
+          state.problemOpen = !state.problemOpen;
+          document.getElementById('problem-body').classList.toggle('hidden', !state.problemOpen);
+          document.getElementById('toggle-problem-btn').textContent =
+            state.problemOpen ? I18N[state.lang].hideDetails : I18N[state.lang].showDetails;
+        });
+
+        document.querySelectorAll('.step-tab').forEach(btn => {
+          btn.addEventListener('click', () => switchStep(btn.dataset.step));
+        });
+
+        document.getElementById('btn-prev-step').addEventListener('click', () => {
+          const i = STEP_ORDER.indexOf(state.step);
+          if (i > 0) switchStep(STEP_ORDER[i - 1]);
+        });
+        document.getElementById('btn-next-step').addEventListener('click', () => {
+          const i = STEP_ORDER.indexOf(state.step);
+          if (i < STEP_ORDER.length - 1) switchStep(STEP_ORDER[i + 1]);
+        });
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = btn.dataset.preset;
+            if (p === 'parta') state.step = 'a';
+            else if (p === 'partbi') state.step = 'bi';
+            else if (p === 'partbii') state.step = 'bii';
+            goToPreset(p);
+            updateStepTabs();
+            renderStepContent();
+            renderDiagramForStep();
+            rebuildScene();
+          });
+        });
+
+        document.getElementById('btn-reset-cam').addEventListener('click', () => {
+          goToPreset(state.preset || 'fig5b');
+        });
+
+        const cutSlider = document.getElementById('slider-cut');
+        document.getElementById('btn-play-cut').addEventListener('click', () => {
+          if (state.preset === 'fig5a') {
+            goToPreset('fig5b');
+            rebuildScene();
+          }
+          state.cutTarget = state.cutProgress > 0.5 ? 0 : 1;
+          state.cutAnimating = true;
+        });
+        cutSlider.addEventListener('input', (e) => {
+          if (state.preset === 'fig5a') {
+            state.preset = 'fig5b';
+            updatePresetChips();
+            updateHudStageBadge();
+            rebuildScene();
+          }
+          state.cutAnimating = false;
+          state.cutProgress = Number(e.target.value) / 100;
+          state.cutTarget = state.cutProgress;
+          document.getElementById('val-cut-pct').textContent = `${Math.round(state.cutProgress * 100)}%`;
+          applyCutTransform();
+          updateCutButtonLabel();
+          rebuildScene();
+        });
+
+        const pbaSlider = document.getElementById('slider-pba');
+        function setPbaAngle(deg) {
+          state.pbaDeg = deg;
+          state.geom = computeGeometry(deg);
+          pbaSlider.value = deg;
+          updateLiveReadout();
+          renderDiagramForStep();
+          rebuildScene();
+          if (state.step !== 'overview') {
+            renderStepContent();
+          }
+        }
+        pbaSlider.addEventListener('input', (e) => setPbaAngle(Number(e.target.value)));
+        document.getElementById('btn-reset-pba').addEventListener('click', () => setPbaAngle(60));
+
+        const cmpSlider = document.getElementById('slider-compare');
+        const cmpBtn = document.getElementById('btn-play-compare');
+        cmpBtn.addEventListener('click', () => {
+          state.compareAnimating = true;
+          state.compareTarget = state.compareProgress > 0.5 ? 0 : 1;
+        });
+        cmpSlider.addEventListener('input', (e) => {
+          state.compareAnimating = false;
+          state.compareProgress = Number(e.target.value) / 100;
+          document.getElementById('val-compare-pct').textContent = `${Math.round(state.compareProgress * 100)}%`;
+          cmpBtn.textContent = state.compareProgress > 0.5 ? I18N[state.lang].compareBtnReset : I18N[state.lang].compareBtnPlay;
+          drawSvgCompare(state.geom);
+        });
+      }
+
+      // =========================================================================
+      // 10. MAIN ANIMATION LOOP
+      // =========================================================================
+      let lastTime = performance.now();
+
+      function animate(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (orbit.lerping) {
+          const k = 1 - Math.exp(-7.5 * dt);
+          orbit.theta += (orbit.goalTheta - orbit.theta) * k;
+          orbit.phi += (orbit.goalPhi - orbit.phi) * k;
+          orbit.radius += (orbit.goalRadius - orbit.radius) * k;
+          orbit.target.x += (orbit.goalTarget.x - orbit.target.x) * k;
+          orbit.target.y += (orbit.goalTarget.y - orbit.target.y) * k;
+          orbit.target.z += (orbit.goalTarget.z - orbit.target.z) * k;
+
+          if (
+            Math.abs(orbit.goalTheta - orbit.theta) < 0.002 &&
+            Math.abs(orbit.goalPhi - orbit.phi) < 0.002 &&
+            Math.abs(orbit.goalRadius - orbit.radius) < 0.05
+          ) {
+            orbit.lerping = false;
+          }
+          updateCameraFromOrbit();
+        }
+
+        if (state.cutAnimating) {
+          const speed = 1.35;
+          const prev = state.cutProgress;
+          if (state.cutTarget > state.cutProgress) {
+            state.cutProgress = Math.min(1, state.cutProgress + dt * speed);
+          } else {
+            state.cutProgress = Math.max(0, state.cutProgress - dt * speed);
+          }
+          document.getElementById('slider-cut').value = Math.round(state.cutProgress * 100);
+          document.getElementById('val-cut-pct').textContent = `${Math.round(state.cutProgress * 100)}%`;
+          applyCutTransform();
+
+          if ((prev <= 0.05 && state.cutProgress > 0.05) || (prev > 0.05 && state.cutProgress <= 0.05)) {
+            rebuildScene();
+          }
+          if (Math.abs(state.cutProgress - state.cutTarget) < 0.001) {
+            state.cutAnimating = false;
+            updateCutButtonLabel();
+          }
+        }
+
+        if (state.compareAnimating && state.step === 'bii') {
+          const speed = 1.4;
+          if (state.compareTarget > state.compareProgress) {
+            state.compareProgress = Math.min(1, state.compareProgress + dt * speed);
+          } else {
+            state.compareProgress = Math.max(0, state.compareProgress - dt * speed);
+          }
+          document.getElementById('slider-compare').value = Math.round(state.compareProgress * 100);
+          document.getElementById('val-compare-pct').textContent = `${Math.round(state.compareProgress * 100)}%`;
+          drawSvgCompare(state.geom);
+
+          if (Math.abs(state.compareProgress - state.compareTarget) < 0.001) {
+            state.compareAnimating = false;
+            const t = I18N[state.lang];
+            document.getElementById('btn-play-compare').textContent =
+              state.compareProgress > 0.5 ? t.compareBtnReset : t.compareBtnPlay;
+          }
+        }
+
+        if (useFallback2D && ctx2d) {
+          renderFallback2D();
+        } else if (renderer && scene && camera) {
+          renderer.render(scene, camera);
+        }
+        requestAnimationFrame(animate);
+      }
+
+      // =========================================================================
+      // 11. BOOTSTRAP ON WINDOW LOAD
+      // =========================================================================
+      window.addEventListener('load', () => {
+        try {
+          initThree();
+          goToPreset('fig5b', true);
+          rebuildScene();
+        } catch (err) {
+          console.warn('3D viewport initialization fallback:', err);
+        }
+        try {
+          bindEvents();
+          updateAllUI();
+          setTimeout(renderAllMath, 350);
+          setTimeout(() => {
+            updateLiveReadout();
+            if (state.step === 'bii') drawSvgCompare(state.geom);
+          }, 450);
+          lastTime = performance.now();
+          requestAnimationFrame(animate);
+        } catch (err) {
+          console.error('Initialization error:', err);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
